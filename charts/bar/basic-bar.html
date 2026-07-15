@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>基础柱状图 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+  .chart-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .chart-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chart-header h2 { font-size: 16px; font-weight: 600; }
+  .toggle-btn {
+    background: #00d4ff;
+    color: #fff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: #00b8e0; }
+  .chart-body { padding: 20px; height: 420px; }
+  .code-panel {
+    display: none;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 20px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  .code-panel.show { display: block; }
+  .desc {
+    padding: 16px 20px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    background: #fafafa;
+    border-top: 1px solid #f0f0f0;
+  }
+  .desc p { margin-bottom: 6px; }
+  .desc code {
+    background: #e8e8e8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #c62828;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" class="back-link">← 返回目录</a>
+  <h1>基础柱状图</h1>
+  <span class="tag">ECharts 5</span>
+</div>
+<div class="container">
+  <div class="chart-card">
+    <div class="chart-header">
+      <h2>各区域销售额</h2>
+      <button class="toggle-btn" onclick="toggleCode()">查看配置</button>
+    </div>
+    <div class="chart-body" id="chart"></div>
+    <pre class="code-panel" id="codePanel"></pre>
+    <div class="desc">
+      <p>基础柱状图配置。圆角柱子 + 顶部数据标签是最常用的样式。关键：<code>barBorderRadius</code>（ECharts5 用 <code>itemStyle.borderRadius</code>）设置圆角，<code>label.position: 'top'</code> 显示数值。</p>
+    </div>
+  </div>
+</div>
+<script>
+var option = {
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: {
+      type: 'shadow'
+    }
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    containLabel: true
+  },
+  xAxis: {
+    type: 'category',
+    data: ['华东', '华北', '华南', '西南', '西北', '东北', '华中']
+  },
+  yAxis: {
+    type: 'value',
+    name: '万元'
+  },
+  series: [{
+    name: '销售额',
+    type: 'bar',
+    barWidth: '45%',
+    data: [2860, 2240, 2580, 1480, 920, 1180, 1720],
+    itemStyle: {
+      color: '#4A90D9',
+      borderRadius: [4, 4, 0, 0]
+    },
+    label: {
+      show: true,
+      position: 'top',
+      color: '#666'
+    }
+  }]
+};
+var chart = echarts.init(document.getElementById('chart'));
+chart.setOption(option);
+window.addEventListener('resize', function() { chart.resize(); });
+function toggleCode() {
+  document.getElementById('codePanel').classList.toggle('show');
+}
+document.getElementById('codePanel').textContent = JSON.stringify(option, null, 2);
+</script>
+</body>
+</html>

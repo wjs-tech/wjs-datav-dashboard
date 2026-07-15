@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>标签防遮挡 | ECharts 配置菜谱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 800px; margin: 24px auto; padding: 0 24px; }
+  .note-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+    padding: 24px;
+  }
+  .note-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #222; }
+  .note-card h2 { font-size: 17px; font-weight: 600; margin: 24px 0 12px; color: #333; padding-left: 8px; border-left: 3px solid #00d4ff; }
+  .note-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; color: #444; }
+  .note-card p { font-size: 14px; line-height: 1.8; color: #555; margin-bottom: 10px; }
+  .note-card ul, .note-card ol { font-size: 14px; line-height: 1.8; color: #555; margin-left: 24px; margin-bottom: 10px; }
+  .note-card li { margin-bottom: 6px; }
+  .note-card code {
+    background: #f0f4f8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    color: #c62828;
+  }
+  .note-card pre {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 16px;
+    border-radius: 6px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  .note-card blockquote {
+    border-left: 3px solid #00d4ff;
+    padding: 8px 16px;
+    background: #f8fcff;
+    margin: 12px 0;
+    color: #666;
+    font-size: 14px;
+  }
+  .note-card table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  .note-card th, .note-card td {
+    border: 1px solid #e8e8e8;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  .note-card th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #333;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html" class="back-link">← 返回目录</a>
+  <h1>标签防遮挡</h1>
+  <span class="tag">技巧笔记</span>
+</div>
+<div class="container">
+  <div class="note-card">
+    <h1>标签防遮挡笔记</h1>
+
+    <h2>场景</h2>
+    <p>饼图标签重叠、柱状图顶部数值被截断、横向条形图标签超出容器、坐标轴标签密集糊成一团——都是常见痛点。</p>
+
+    <h2>饼图标签避让</h2>
+
+    <h3>方案1：avoidLabelOverlap（推荐）</h3>
+    <pre>series: [{
+  type: 'pie',
+  avoidLabelOverlap: true, // 自动避让重叠标签
+  label: {
+    show: true,
+    position: 'outside', // 外部标签才有避让意义
+    formatter: '{b}\n{d}%' // 名称+百分比换行
+  },
+  labelLine: {
+    show: true,
+    length: 10,     // 第一段长度
+    length2: 15     // 第二段长度
+  }
+}]</pre>
+
+    <h3>方案2：小占比扇区合并</h3>
+    <pre>// 把小于 3% 的扇区合并为"其他"
+function mergeSmallSlices(data, threshold) {
+  var big = [], smallSum = 0;
+  data.forEach(function (item) {
+    if (item.value / data.reduce(function(s,d){return s+d.value;},0) < threshold) {
+      smallSum += item.value;
+    } else {
+      big.push(item);
+    }
+  });
+  if (smallSum > 0) big.push({ name: '其他', value: smallSum });
+  return big;
+}
+chart.setOption({ series: [{ data: mergeSmallSlices(rawData, 0.03) }] });</pre>
+
+    <h3>方案3：标签内显+引导线外显混合</h3>
+    <pre>label: {
+  show: true,
+  position: 'inside', // 内部显示名称
+  formatter: '{b}',
+  color: '#fff'
+},
+// 选中时外显详情
+emphasis: {
+  label: {
+    show: true,
+    position: 'outside',
+    formatter: '{b}: {c} ({d}%)'
+  }
+}</pre>
+
+    <h2>柱状图标签防截断</h2>
+
+    <h3>顶部数值被截断</h3>
+    <pre>series: [{
+  type: 'bar',
+  label: {
+    show: true,
+    position: 'top',
+    distance: 5, // 离柱顶距离
+    formatter: function (params) {
+      return params.value >= 10000
+        ? (params.value / 10000).toFixed(1) + '万'
+        : params.value;
+    }
+  }
+}],
+grid: {
+  top: 40, // 给标签留空间
+  containLabel: true
+}</pre>
+
+    <h3>数值过小看不清</h3>
+    <pre>label: {
+  show: true,
+  position: 'top',
+  fontSize: 11,
+  fontWeight: 'bold',
+  color: '#666', // 浅色背景用深色字
+  // 暗色背景用 #fff
+}</pre>
+
+    <h2>坐标轴标签防遮挡</h2>
+
+    <h3>X 轴标签密集</h3>
+    <pre>xAxis: {
+  type: 'category',
+  data: longLabels,
+  axisLabel: {
+    interval: 0,    // 0=全部显示；'auto'=自动间隔；数字=每隔N个显示
+    rotate: 30,     // 旋转角度（30/45/90 常用）
+    formatter: function (val) {
+      // 长文本截断
+      return val.length > 4 ? val.slice(0, 4) + '…' : val;
+    }
+  }
+}</pre>
+
+    <h3>Y 轴长名称截断</h3>
+    <pre>yAxis: {
+  type: 'category',
+  data: ['超长名称的某个分类一', '超长名称的某个分类二'],
+  axisLabel: {
+    width: 80,           // 限制宽度
+    overflow: 'truncate', // 截断模式
+    ellipsis: '…'
+  }
+}</pre>
+
+    <h2>横向条形图标签超出容器</h2>
+    <pre>series: [{
+  type: 'bar',
+  label: {
+    show: true,
+    position: 'right',
+    distance: 8,
+    formatter: '{c}'
+  }
+}],
+grid: {
+  right: '12%', // 给右侧标签预留空间
+  containLabel: true
+}</pre>
+
+    <h2>通用技巧：自定义 formatter</h2>
+    <pre>label: {
+  formatter: function (params) {
+    var val = params.value;
+    if (val === 0 || val == null) return ''; // 0 值不显示标签
+    if (val >= 100000000) return (val / 100000000).toFixed(2) + '亿';
+    if (val >= 10000) return (val / 10000).toFixed(1) + '万';
+    return val;
+  }
+}</pre>
+
+    <h2>标签显示决策表</h2>
+    <table>
+      <tr><th>场景</th><th>推荐配置</th></tr>
+      <tr><td>饼图扇区&gt;5个</td><td>avoidLabelOverlap + 外部标签</td></tr>
+      <tr><td>饼图扇区&lt;5个</td><td>内部标签，简洁</td></tr>
+      <tr><td>柱状图柱子&lt;10根</td><td>顶部显示数值</td></tr>
+      <tr><td>柱状图柱子&gt;20根</td><td>不显示数值，hover 时 tooltip</td></tr>
+      <tr><td>X轴标签&gt;10个</td><td>rotate 30° 或 interval</td></tr>
+      <tr><td>数据量差异大</td><td>formatter 单位换算（万/亿）</td></tr>
+      <tr><td>0值或空值</td><td>formatter 返回 '' 隐藏</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>

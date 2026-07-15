@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>明亮商务主题 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    color: #333;
+    background: #f5f7fa;
+  }
+  /* 顶栏：白底 + 阴影，商务风 */
+  .topbar {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 30px;
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+  }
+  .back-link {
+    color: #1890ff;
+    text-decoration: none;
+    font-size: 14px;
+  }
+  .topbar h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1a1a2e;
+  }
+  .topbar .tag {
+    font-size: 12px;
+    color: #1890ff;
+    background: #e6f7ff;
+    padding: 4px 12px;
+    border: 1px solid #91d5ff;
+    border-radius: 4px;
+  }
+  /* 说明：与深蓝主题的发光霓虹风不同，
+     商务主题强调克制、清晰、易读，
+     适合后台管理系统、数据分析平台 */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .chart-card {
+    background: #fff;
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .card-header {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    border-bottom: 1px solid #f0f0f0;
+    background: #fafafa;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a2e;
+    position: relative;
+    padding-left: 10px;
+  }
+  .card-title::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 3px; height: 14px;
+    background: #1890ff;
+    border-radius: 2px;
+  }
+  .chart-body { height: 300px; padding: 12px; }
+  .info-section {
+    padding: 20px 30px 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .info-section h2 {
+    font-size: 16px;
+    color: #1890ff;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+  .info-section p {
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 8px;
+  }
+  .info-section code {
+    background: #f0f4f8;
+    padding: 2px 8px;
+    border-radius: 3px;
+    color: #c62828;
+    font-family: 'Consolas', monospace;
+    font-size: 13px;
+  }
+  .color-list {
+    display: flex;
+    gap: 14px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .color-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #666;
+  }
+  .color-swatch {
+    width: 24px; height: 24px;
+    border-radius: 4px;
+    border: 1px solid #d9d9d9;
+  }
+  @media (max-width: 768px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html" class="back-link">← 返回目录</a>
+  <h1>明亮商务主题</h1>
+  <span class="tag">LIGHT BUSINESS THEME</span>
+</div>
+
+<div class="grid">
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">销售趋势（折线图）</span></div>
+    <div class="chart-body" id="chartLine"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">区域分布（柱状图）</span></div>
+    <div class="chart-body" id="chartBar"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">分类占比（饼图）</span></div>
+    <div class="chart-body" id="chartPie"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">完成率（仪表盘）</span></div>
+    <div class="chart-body" id="chartGauge"></div>
+  </div>
+</div>
+
+<div class="info-section">
+  <h2>主题说明</h2>
+  <p>这是一套面向后台管理系统、数据分析平台的明亮商务风 ECharts 主题。与深蓝科技风（大屏专用）形成互补：</p>
+  <p>1. 白底 + 灰色边框，强调"克制、清晰、易读"，适合长时间阅读的数据报表</p>
+  <p>2. 主色 <code>#1890ff</code>（Ant Design 蓝），辅色 <code>#52c41a</code> 绿、<code>#faad14</code> 黄、<code>#f5222d</code> 红</p>
+  <p>3. 坐标轴、网格线使用 <code>#f0f0f0</code> 浅灰，融入背景不抢焦点</p>
+  <p>4. 提示框白色背景 + 阴影，与卡片视觉风格统一</p>
+  <p>5. 适合场景：SaaS 后台、CRM、ERP、运营报表、BI 看板</p>
+  <div class="color-list">
+    <div class="color-item"><div class="color-swatch" style="background:#1890ff"></div>#1890ff 主蓝</div>
+    <div class="color-item"><div class="color-swatch" style="background:#52c41a"></div>#52c41a 成功绿</div>
+    <div class="color-item"><div class="color-swatch" style="background:#faad14"></div>#faad14 警告黄</div>
+    <div class="color-item"><div class="color-swatch" style="background:#f5222d"></div>#f5222d 危险红</div>
+    <div class="color-item"><div class="color-swatch" style="background:#722ed1"></div>#722ed1 紫色</div>
+    <div class="color-item"><div class="color-swatch" style="background:#13c2c2"></div>#13c2c2 青色</div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 明亮商务主题配置
+// 设计思想：克制、清晰、易读，适合后台管理系统
+// 与深蓝科技风的差异：
+//   1. 背景白底（非暗色），文字深色（非浅色）
+//   2. 无发光、无阴影特效，强调数据本身
+//   3. 配色使用 Ant Design 色板，符合企业级产品审美
+// ============================================================
+
+var COLOR = {
+  blue: '#1890ff',    // 主色
+  green: '#52c41a',   // 成功/正向
+  yellow: '#faad14',  // 警告
+  red: '#f5222d',     // 危险/负向
+  purple: '#722ed1',  // 区分色
+  cyan: '#13c2c2'     // 辅助色
+};
+
+// 统一文字样式：深灰色，比纯黑柔和
+var baseTextStyle = { color: '#595959', fontFamily: '-apple-system, Microsoft YaHei, sans-serif' };
+// 网格线：浅灰，不抢焦点
+var splitLineStyle = { color: '#f0f0f0' };
+// 坐标轴线：中灰
+var axisLineColor = { color: '#d9d9d9' };
+// tooltip：白底 + 阴影，与卡片视觉统一
+var tooltipStyle = {
+  backgroundColor: '#fff',
+  borderColor: '#d9d9d9',
+  borderWidth: 1,
+  textStyle: { color: '#595959' },
+  extraCssText: 'box-shadow: 0 2px 8px rgba(0,0,0,0.12);'
+};
+
+// 1. 折线图
+var chartLine = echarts.init(document.getElementById('chartLine'));
+chartLine.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'axis', ...tooltipStyle },
+  grid: { left: 40, right: 16, top: 30, bottom: 30 },
+  xAxis: {
+    type: 'category',
+    boundaryGap: false,
+    data: ['1月','2月','3月','4月','5月','6月','7月','8月'],
+    axisLine: { lineStyle: axisLineColor },
+    axisLabel: { color: '#8c8c8c', fontSize: 11 },
+    axisTick: { show: false }
+  },
+  yAxis: {
+    type: 'value',
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: { color: '#8c8c8c', fontSize: 11 },
+    splitLine: { lineStyle: splitLineStyle }
+  },
+  series: [{
+    type: 'line',
+    smooth: true,
+    symbol: 'circle',
+    symbolSize: 6,
+    data: [620, 750, 820, 890, 950, 1020, 1080, 1150],
+    lineStyle: { color: COLOR.blue, width: 2 },
+    itemStyle: { color: COLOR.blue, borderColor: '#fff', borderWidth: 2 },
+    // 面积渐变：比深蓝主题更克制（透明度更低）
+    areaStyle: {
+      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+        { offset: 0, color: 'rgba(24, 144, 255, 0.25)' },
+        { offset: 1, color: 'rgba(24, 144, 255, 0.02)' }
+      ])
+    }
+  }]
+});
+
+// 2. 柱状图
+var chartBar = echarts.init(document.getElementById('chartBar'));
+var barData = [
+  { name: '华东', value: 2860 },
+  { name: '华北', value: 2240 },
+  { name: '华南', value: 2580 },
+  { name: '西南', value: 1480 },
+  { name: '西北', value: 920 },
+  { name: '华中', value: 1720 }
+];
+var barColors = [COLOR.blue, COLOR.purple, COLOR.green, COLOR.yellow, COLOR.red, COLOR.cyan];
+chartBar.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltipStyle },
+  grid: { left: 45, right: 20, top: 30, bottom: 30 },
+  xAxis: {
+    type: 'category',
+    data: barData.map(function(d) { return d.name; }),
+    axisLine: { lineStyle: axisLineColor },
+    axisLabel: { color: '#595959', fontSize: 12 },
+    axisTick: { show: false }
+  },
+  yAxis: {
+    type: 'value',
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: { color: '#8c8c8c', fontSize: 11 },
+    splitLine: { lineStyle: splitLineStyle }
+  },
+  series: [{
+    type: 'bar',
+    barWidth: '45%',
+    data: barData.map(function(d, i) {
+      return {
+        value: d.value,
+        itemStyle: {
+          // 渐变：比深蓝主题更柔和（保留亮色，去掉透明渐变）
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: barColors[i] },
+            { offset: 1, color: barColors[i] + '88' }
+          ]),
+          borderRadius: [4, 4, 0, 0]
+        }
+      };
+    }),
+    label: { show: true, position: 'top', color: '#595959', fontSize: 11, fontWeight: 'bold' }
+  }]
+});
+
+// 3. 饼图
+var chartPie = echarts.init(document.getElementById('chartPie'));
+chartPie.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'item', formatter: '{b}: {c}万 ({d}%)', ...tooltipStyle },
+  legend: { bottom: 4, textStyle: { color: '#8c8c8c', fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
+  color: [COLOR.blue, COLOR.purple, COLOR.green, COLOR.yellow, COLOR.red],
+  series: [{
+    type: 'pie',
+    radius: ['35%', '62%'],
+    center: ['50%', '45%'],
+    avoidLabelOverlap: true,
+    itemStyle: { borderColor: '#fff', borderWidth: 2 },
+    label: { color: '#595959', fontSize: 11, formatter: '{b}\n{d}%' },
+    labelLine: { lineStyle: { color: '#d9d9d9' } },
+    data: [
+      {value:3280,name:'电子产品'},
+      {value:2150,name:'家居'},
+      {value:1860,name:'服饰'},
+      {value:1240,name:'食品'},
+      {value:760,name:'其他'}
+    ]
+  }]
+});
+
+// 4. 仪表盘
+var chartGauge = echarts.init(document.getElementById('chartGauge'));
+chartGauge.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { ...tooltipStyle },
+  series: [{
+    type: 'gauge',
+    radius: '90%',
+    progress: {
+      show: true,
+      width: 14,
+      itemStyle: { color: COLOR.blue }
+    },
+    axisLine: {
+      lineStyle: { width: 14, color: [[0.6, COLOR.green], [0.8, COLOR.yellow], [1, COLOR.red]] }
+    },
+    pointer: { width: 5, length: '60%', itemStyle: { color: '#595959' } },
+    anchor: { show: true, size: 12, itemStyle: { color: '#595959' } },
+    axisTick: { show: false },
+    splitLine: { length: 8, lineStyle: { color: '#d9d9d9' } },
+    axisLabel: { color: '#8c8c8c', fontSize: 10, distance: 18 },
+    detail: {
+      valueAnimation: true,
+      formatter: '{value}%',
+      color: '#1a1a2e',
+      fontSize: 22,
+      offsetCenter: [0, '70%']
+    },
+    data: [{ value: 76, name: '完成率' }]
+  }]
+});
+
+// 响应式
+window.addEventListener('resize', function() {
+  chartLine.resize();
+  chartBar.resize();
+  chartPie.resize();
+  chartGauge.resize();
+});
+</script>
+</body>
+</html>

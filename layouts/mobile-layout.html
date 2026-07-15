@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>移动端响应式布局 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #1890ff;
+    --bg: #f5f7fa;
+    --card-bg: #fff;
+    --text: #333;
+    --text-light: #8c8c8c;
+    --border: #e8e8e8;
+  }
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    color: var(--text);
+    background: var(--bg);
+  }
+  /* 顶栏：固定高度，简洁商务风 */
+  .topbar {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: var(--primary);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .topbar h1 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .topbar .tag {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--primary);
+    background: #e6f7ff;
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+  /* KPI 卡片行：移动端 2 列，桌面端 4 列 */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .kpi-card {
+    background: var(--card-bg);
+    border-radius: 8px;
+    padding: 14px;
+    border-left: 3px solid var(--primary);
+  }
+  .kpi-card:nth-child(2) { border-left-color: #52c41a; }
+  .kpi-card:nth-child(3) { border-left-color: #faad14; }
+  .kpi-card:nth-child(4) { border-left-color: #722ed1; }
+  .kpi-label { font-size: 12px; color: var(--text-light); margin-bottom: 4px; }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    font-family: 'Consolas', monospace;
+    line-height: 1.2;
+  }
+  .kpi-value .unit { font-size: 12px; color: var(--text-light); font-weight: 400; margin-left: 2px; }
+  .kpi-trend { font-size: 10px; color: #52c41a; margin-top: 4px; }
+  .kpi-trend.down { color: #f5222d; }
+  /* 图表网格：移动端单列，平板 2 列，桌面 2 列 */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 0 12px 12px;
+  }
+  .chart-card {
+    background: var(--card-bg);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .card-header {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    padding-left: 8px;
+    border-left: 3px solid var(--primary);
+  }
+  .chart-body { height: 240px; padding: 8px; }
+  /* 平板断点：768px 以上变 2 列 */
+  @media (min-width: 768px) {
+    .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    .chart-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  /* 桌面断点：1200px 以上限制最大宽度 */
+  @media (min-width: 1200px) {
+    .kpi-grid, .chart-grid { max-width: 1100px; margin: 0 auto; }
+  }
+  /* 说明区 */
+  .info-section { padding: 16px; max-width: 1100px; margin: 0 auto; }
+  .info-section h2 { font-size: 15px; color: var(--primary); margin-bottom: 10px; }
+  .info-section p {
+    color: #666;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 6px;
+  }
+  .info-section code {
+    background: #f0f4f8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    color: #c62828;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html" class="back-link">← 返回</a>
+  <h1>移动端响应式布局</h1>
+  <span class="tag">MOBILE LAYOUT</span>
+</div>
+
+<!-- KPI 卡片行：移动端 2 列 → 平板 4 列 -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">年销售额</div>
+    <div class="kpi-value">¥8.62<span class="unit">亿</span></div>
+    <div class="kpi-trend">↑ 12.4%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">订单总量</div>
+    <div class="kpi-value">126,580<span class="unit">单</span></div>
+    <div class="kpi-trend">↑ 8.7%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">活跃用户</div>
+    <div class="kpi-value">48.5<span class="unit">万</span></div>
+    <div class="kpi-trend">↑ 23.1%</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">转化率</div>
+    <div class="kpi-value">4.86<span class="unit">%</span></div>
+    <div class="kpi-trend down">↓ 0.3%</div>
+  </div>
+</div>
+
+<!-- 图表网格：移动端 1 列 → 平板 2 列 -->
+<div class="chart-grid">
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">销售趋势</span></div>
+    <div class="chart-body" id="chart1"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">分类占比</span></div>
+    <div class="chart-body" id="chart2"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">区域分布</span></div>
+    <div class="chart-body" id="chart3"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">完成率</span></div>
+    <div class="chart-body" id="chart4"></div>
+  </div>
+</div>
+
+<div class="info-section">
+  <h2>布局说明</h2>
+  <p>移动端响应式布局核心：<code>grid</code> + 媒体查询断点。</p>
+  <p>1. KPI 卡片：移动端 <code>2 列</code>（紧凑），平板及以上 <code>4 列</code></p>
+  <p>2. 图表网格：移动端 <code>1 列</code>（单列垂直堆叠），平板及以上 <code>2 列</code></p>
+  <p>3. 图表高度固定 <code>240px</code>（比 PC 端 <code>420px</code> 矮），适配竖屏</p>
+  <p>4. 字号普遍缩小：标题 <code>13px</code>、数值 <code>22px</code>、标签 <code>11-12px</code></p>
+  <p>5. ECharts 配合 <code>chart.resize()</code> 在窗口变化时自适应</p>
+  <p>6. <code>viewport</code> 设置 <code>user-scalable=no</code> 避免双指缩放破坏布局</p>
+</div>
+
+<script>
+// ============================================================
+// 移动端响应式布局模板
+// 设计思想：
+//   1. Mobile First：默认样式针对移动端，媒体查询放大到平板/桌面
+//   2. 紧凑布局：更小的 padding、字号、图表高度
+//   3. 触摸友好：点击区域不小于 44px（iOS HIG 建议）
+//   4. 性能优化：图表数量少（4 个），避免移动端卡顿
+// ============================================================
+
+var COLOR = { blue: '#1890ff', green: '#52c41a', yellow: '#faad14', red: '#f5222d', purple: '#722ed1', cyan: '#13c2c2' };
+var baseTextStyle = { color: '#595959', fontFamily: '-apple-system, Microsoft YaHei, sans-serif' };
+var tooltipStyle = {
+  backgroundColor: '#fff',
+  borderColor: '#d9d9d9',
+  textStyle: { color: '#595959', fontSize: 12 }
+};
+
+// 1. 销售趋势折线图
+var chart1 = echarts.init(document.getElementById('chart1'));
+chart1.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'axis', ...tooltipStyle },
+  grid: { left: 32, right: 12, top: 20, bottom: 24 },
+  xAxis: {
+    type: 'category', boundaryGap: false,
+    data: ['1月','2月','3月','4月','5月','6月'],
+    axisLine: { lineStyle: { color: '#d9d9d9' } },
+    axisLabel: { color: '#8c8c8c', fontSize: 10 },
+    axisTick: { show: false }
+  },
+  yAxis: {
+    type: 'value',
+    axisLine: { show: false }, axisTick: { show: false },
+    axisLabel: { color: '#8c8c8c', fontSize: 10 },
+    splitLine: { lineStyle: { color: '#f0f0f0' } }
+  },
+  series: [{
+    type: 'line', smooth: true, symbol: 'circle', symbolSize: 5,
+    data: [620, 750, 820, 890, 950, 1020],
+    lineStyle: { color: COLOR.blue, width: 2 },
+    itemStyle: { color: COLOR.blue, borderColor: '#fff', borderWidth: 1 },
+    areaStyle: {
+      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+        { offset: 0, color: 'rgba(24, 144, 255, 0.25)' },
+        { offset: 1, color: 'rgba(24, 144, 255, 0.02)' }
+      ])
+    }
+  }]
+});
+
+// 2. 分类占比饼图
+var chart2 = echarts.init(document.getElementById('chart2'));
+chart2.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'item', formatter: '{b}: {d}%', ...tooltipStyle },
+  legend: { bottom: 2, textStyle: { color: '#8c8c8c', fontSize: 10 }, itemWidth: 8, itemHeight: 8 },
+  color: [COLOR.blue, COLOR.purple, COLOR.green, COLOR.yellow],
+  series: [{
+    type: 'pie', radius: ['30%', '55%'], center: ['50%', '42%'],
+    itemStyle: { borderColor: '#fff', borderWidth: 2 },
+    label: { color: '#595959', fontSize: 10, formatter: '{d}%' },
+    data: [{value:3280,name:'电子'},{value:2150,name:'家居'},{value:1860,name:'服饰'},{value:1240,name:'食品'}]
+  }]
+});
+
+// 3. 区域分布柱状图
+var chart3 = echarts.init(document.getElementById('chart3'));
+chart3.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltipStyle },
+  grid: { left: 32, right: 16, top: 20, bottom: 24 },
+  xAxis: {
+    type: 'category',
+    data: ['华东','华北','华南','西南','西北','华中'],
+    axisLine: { lineStyle: { color: '#d9d9d9' } },
+    axisLabel: { color: '#8c8c8c', fontSize: 10 },
+    axisTick: { show: false }
+  },
+  yAxis: {
+    type: 'value',
+    axisLine: { show: false }, axisTick: { show: false },
+    axisLabel: { color: '#8c8c8c', fontSize: 10 },
+    splitLine: { lineStyle: { color: '#f0f0f0' } }
+  },
+  series: [{
+    type: 'bar', barWidth: '50%',
+    data: [2860, 2240, 2580, 1480, 920, 1720],
+    itemStyle: {
+      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+        { offset: 0, color: COLOR.blue },
+        { offset: 1, color: COLOR.blue + '88' }
+      ]),
+      borderRadius: [3, 3, 0, 0]
+    }
+  }]
+});
+
+// 4. 完成率仪表盘
+var chart4 = echarts.init(document.getElementById('chart4'));
+chart4.setOption({
+  textStyle: baseTextStyle,
+  series: [{
+    type: 'gauge', radius: '85%',
+    progress: { show: true, width: 10, itemStyle: { color: COLOR.blue } },
+    axisLine: { lineStyle: { width: 10, color: [[0.6, COLOR.green], [0.8, COLOR.yellow], [1, COLOR.red]] } },
+    pointer: { width: 4, length: '60%', itemStyle: { color: '#595959' } },
+    anchor: { show: true, size: 10, itemStyle: { color: '#595959' } },
+    axisTick: { show: false },
+    splitLine: { length: 6, lineStyle: { color: '#d9d9d9' } },
+    axisLabel: { color: '#8c8c8c', fontSize: 9, distance: 14 },
+    detail: { valueAnimation: true, formatter: '{value}%', color: '#1a1a2e', fontSize: 18, offsetCenter: [0, '70%'] },
+    data: [{ value: 76, name: '完成率' }]
+  }]
+});
+
+// 响应式：窗口变化时重绘所有图表
+window.addEventListener('resize', function() {
+  chart1.resize(); chart2.resize(); chart3.resize(); chart4.resize();
+});
+</script>
+</body>
+</html>

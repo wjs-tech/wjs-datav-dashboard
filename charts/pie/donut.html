@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>环形图 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+  .chart-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .chart-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chart-header h2 { font-size: 16px; font-weight: 600; }
+  .toggle-btn {
+    background: #00d4ff;
+    color: #fff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: #00b8e0; }
+  .chart-body { padding: 20px; height: 420px; }
+  .code-panel {
+    display: none;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 20px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  .code-panel.show { display: block; }
+  .desc {
+    padding: 16px 20px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    background: #fafafa;
+    border-top: 1px solid #f0f0f0;
+  }
+  .desc p { margin-bottom: 6px; }
+  .desc code {
+    background: #e8e8e8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #c62828;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" class="back-link">← 返回目录</a>
+  <h1>环形图</h1>
+  <span class="tag">ECharts 5</span>
+</div>
+<div class="container">
+  <div class="chart-card">
+    <div class="chart-header">
+      <h2>渠道分布</h2>
+      <button class="toggle-btn" onclick="toggleCode()">查看配置</button>
+    </div>
+    <div class="chart-body" id="chart"></div>
+    <pre class="code-panel" id="codePanel"></pre>
+    <div class="desc">
+      <p>环形图（甜甜圈图）通过 <code>radius</code> 数组设置内外径。悬停时高亮标签用 <code>emphasis.label</code> 配置。<code>borderWidth</code> 创建分段间隔。</p>
+    </div>
+  </div>
+</div>
+<script>
+var chartDom = document.getElementById('chart');
+var myChart = echarts.init(chartDom);
+var option = {
+  color: ['#00d4ff', '#b46cff', '#00ff9d', '#ff9500'],
+  tooltip: {
+    trigger: 'item',
+    formatter: '{b}: {c}万 ({d}%)'
+  },
+  legend: {
+    bottom: 0
+  },
+  series: [
+    {
+      name: '渠道分布',
+      type: 'pie',
+      radius: ['50%', '70%'],
+      center: ['50%', '45%'],
+      avoidLabelOverlap: true,
+      itemStyle: {
+        borderColor: '#fff',
+        borderWidth: 3
+      },
+      label: {
+        show: false
+      },
+      emphasis: {
+        label: {
+          show: true,
+          fontSize: 14,
+          fontWeight: 'bold',
+          formatter: '{b}\n{d}%'
+        }
+      },
+      data: [
+        { value: 4520, name: '线上商城' },
+        { value: 2860, name: '线下门店' },
+        { value: 1240, name: '分销' },
+        { value: 680, name: '直播带货' }
+      ]
+    }
+  ]
+};
+myChart.setOption(option);
+document.getElementById('codePanel').textContent = JSON.stringify(option, null, 2);
+function toggleCode() {
+  document.getElementById('codePanel').classList.toggle('show');
+}
+window.addEventListener('resize', function () {
+  myChart.resize();
+});
+</script>
+</body>
+</html>

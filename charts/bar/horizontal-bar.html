@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>横向排行榜 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+  .chart-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .chart-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chart-header h2 { font-size: 16px; font-weight: 600; }
+  .toggle-btn {
+    background: #00d4ff;
+    color: #fff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: #00b8e0; }
+  .chart-body { padding: 20px; height: 420px; }
+  .code-panel {
+    display: none;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 20px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  .code-panel.show { display: block; }
+  .desc {
+    padding: 16px 20px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    background: #fafafa;
+    border-top: 1px solid #f0f0f0;
+  }
+  .desc p { margin-bottom: 6px; }
+  .desc code {
+    background: #e8e8e8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #c62828;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" class="back-link">← 返回目录</a>
+  <h1>横向排行榜</h1>
+  <span class="tag">ECharts 5</span>
+</div>
+<div class="container">
+  <div class="chart-card">
+    <div class="chart-header">
+      <h2>商品销售排行榜 TOP 8</h2>
+      <button class="toggle-btn" onclick="toggleCode()">查看配置</button>
+    </div>
+    <div class="chart-body" id="chart"></div>
+    <pre class="code-panel" id="codePanel"></pre>
+    <div class="desc">
+      <p>横向柱状图适合排行榜场景。关键：xAxis 为 value 轴并隐藏，yAxis 为 category 轴。渐变从左到右（水平渐变），右侧显示数值标签。数据需 reverse() 让第一名在最上方。</p>
+    </div>
+  </div>
+</div>
+<script>
+function optionToCode(opt) {
+  var json = JSON.stringify(opt, function (key, value) {
+    if (value && typeof value === 'object' && value.type === 'linear' && Array.isArray(value.colorStops)) {
+      var stops = value.colorStops.map(function (s) {
+        return s.offset + '::' + s.color;
+      }).join(';;');
+      return '__LG__' + value.x + '~~' + value.y + '~~' + value.x2 + '~~' + value.y2 + '~~' + stops + '__END__';
+    }
+    return value;
+  }, 2);
+  return json.replace(/"__LG__(.*?)__END__"/g, function (m, inner) {
+    var parts = inner.split('~~');
+    var x = parts[0], y = parts[1], x2 = parts[2], y2 = parts[3];
+    var stopsStr = parts[4] || '';
+    var stops = stopsStr.split(';;').filter(function (s) { return s; }).map(function (s) {
+      var p = s.split('::');
+      return '{ offset: ' + p[0] + ', color: "' + p[1] + '" }';
+    }).join(', ');
+    return 'new echarts.graphic.LinearGradient(' + x + ', ' + y + ', ' + x2 + ', ' + y2 + ', [' + stops + '])';
+  });
+}
+function hexToRgb(hex) {
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
+  return r + ',' + g + ',' + b;
+}
+var products = ['智能音箱Pro', '无线耳机Air', '扫地机器人', '4K智能电视', '空气炸锅', '电动牙刷', '智能门锁', '蓝牙音箱'];
+var sales = [856, 742, 658, 583, 512, 478, 425, 367];
+// 按排名分配颜色：前 3 名橙色、中间 2 名青色、后 3 名紫色
+var rankColors = ['#ff9500', '#ff9500', '#ff9500', '#00d4ff', '#00d4ff', '#b46cff', '#b46cff', '#b46cff'];
+// reverse 让第一名显示在最上方
+products.reverse();
+sales.reverse();
+rankColors.reverse();
+var hData = sales.map(function (v, i) {
+  return {
+    value: v,
+    itemStyle: {
+      color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+        { offset: 0, color: rankColors[i] },
+        { offset: 1, color: 'rgba(' + hexToRgb(rankColors[i]) + ',0.05)' }
+      ]),
+      borderRadius: [0, 4, 4, 0]
+    }
+  };
+});
+var option = {
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: {
+      type: 'shadow'
+    }
+  },
+  grid: {
+    left: '3%',
+    right: '8%',
+    bottom: '3%',
+    containLabel: true
+  },
+  xAxis: {
+    type: 'value',
+    show: false
+  },
+  yAxis: {
+    type: 'category',
+    data: products
+  },
+  series: [{
+    name: '销量',
+    type: 'bar',
+    barWidth: '55%',
+    data: hData,
+    label: {
+      show: true,
+      position: 'right',
+      color: '#666',
+      fontWeight: 'bold'
+    }
+  }]
+};
+var chart = echarts.init(document.getElementById('chart'));
+chart.setOption(option);
+window.addEventListener('resize', function() { chart.resize(); });
+function toggleCode() {
+  document.getElementById('codePanel').classList.toggle('show');
+}
+document.getElementById('codePanel').textContent = optionToCode(option);
+</script>
+</body>
+</html>

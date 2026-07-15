@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国地图热力 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<!-- 【注意】中国地图需要额外引入 GeoJSON 地图数据。这里用 echarts 4.9.0 自带的 china.js，
+     该脚本加载后会自动调用 echarts.registerMap('china', chinaJson) 完成地图注册。
+     GeoJSON 格式跨版本兼容，4.9.0 的地图数据可在 ECharts 5.x 中正常使用。 -->
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/china.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+  .chart-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .chart-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chart-header h2 { font-size: 16px; font-weight: 600; }
+  .toggle-btn {
+    background: #00d4ff;
+    color: #fff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: #00b8e0; }
+  .chart-body { padding: 20px; height: 420px; }
+  .code-panel {
+    display: none;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 20px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  .code-panel.show { display: block; }
+  .desc {
+    padding: 16px 20px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    background: #fafafa;
+    border-top: 1px solid #f0f0f0;
+  }
+  .desc p { margin-bottom: 6px; }
+  .desc code {
+    background: #e8e8e8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #c62828;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" class="back-link">← 返回目录</a>
+  <h1>中国地图热力</h1>
+  <span class="tag">ECharts 5</span>
+</div>
+<div class="container">
+  <div class="chart-card">
+    <div class="chart-header">
+      <h2>全国销售分布</h2>
+      <button class="toggle-btn" onclick="toggleCode()">查看配置</button>
+    </div>
+    <div class="chart-body" id="chart"></div>
+    <pre class="code-panel" id="codePanel"></pre>
+    <div class="desc">
+      <p>中国地图需要引入地图 GeoJSON 数据（这里用 echarts 4.9.0 的 china.js，加载后自动 <code>registerMap('china')</code>）。<code>roam: true</code> 开启鼠标缩放和平移；<code>visualMap</code> 按销售额从浅青 <code>#e6f7ff</code> 到深青 <code>#0050b3</code> 连续着色；<code>emphasis</code> 配置鼠标悬停时的青色描边高亮。地图数据中省份名必须与 GeoJSON 中的 <code>name</code> 字段完全匹配。</p>
+    </div>
+  </div>
+</div>
+<script>
+// ============ optionToCode：把 option 序列化成可读源码 ============
+// JSON.stringify 无法直接输出「函数」和「LinearGradient」对象，
+// 这里用「占位符 + 后处理替换」把它们还原成 JS 源码，保证「查看配置」面板与真实运行一致。
+function optionToCode(opt) {
+  var json = JSON.stringify(opt, function (key, value) {
+    // 1) LinearGradient → 占位 __LG__...__END__
+    if (value && typeof value === 'object' && value.type === 'linear' && Array.isArray(value.colorStops)) {
+      var stops = value.colorStops.map(function (s) {
+        return s.offset + '::' + s.color;
+      }).join(';;');
+      return '__LG__' + value.x + '~~' + value.y + '~~' + value.x2 + '~~' + value.y2 + '~~' + stops + '__END__';
+    }
+    // 2) 函数（如 tooltip.formatter）→ 占位 __FN__...__END__
+    if (typeof value === 'function') {
+      return '__FN__' + value.toString() + '__END__';
+    }
+    return value;
+  }, 2);
+  // 还原 LinearGradient
+  json = json.replace(/"__LG__([\s\S]*?)__END__"/g, function (m, inner) {
+    var parts = inner.split('~~');
+    var x = parts[0], y = parts[1], x2 = parts[2], y2 = parts[3];
+    var stopsStr = parts[4] || '';
+    var stops = stopsStr.split(';;').filter(function (s) { return s; }).map(function (s) {
+      var p = s.split('::');
+      return '{ offset: ' + p[0] + ', color: "' + p[1] + '" }';
+    }).join(', ');
+    return 'new echarts.graphic.LinearGradient(' + x + ', ' + y + ', ' + x2 + ', ' + y2 + ', [' + stops + '])';
+  });
+  // 还原函数（去掉外层引号 + 反转义换行/引号）
+  json = json.replace(/"__FN__([\s\S]*?)__END__"/g, function (m, inner) {
+    return JSON.parse('"' + inner + '"');
+  });
+  return json;
+}
+// 16 进制色值 → "r,g,b" 字符串，用于生成带透明度的 rgba 颜色
+function hexToRgb(hex) {
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
+  return r + ',' + g + ',' + b;
+}
+
+// ============ 数据：全国 34 个省级行政区销售额（单位：万元，脱敏数据）============
+// 【关键】name 必须与 china.js GeoJSON 中的 name 字段完全匹配，否则该区域无法着色。
+// 拼写需注意：是「内蒙古」不是「内蒙古自治区」，是「北京」不是「北京市」。
+var salesData = [
+  { name: '广东',     value: 8560 },
+  { name: '浙江',     value: 7820 },
+  { name: '江苏',     value: 7450 },
+  { name: '山东',     value: 6890 },
+  { name: '北京',     value: 6230 },
+  { name: '上海',     value: 5980 },
+  { name: '四川',     value: 5640 },
+  { name: '湖北',     value: 5120 },
+  { name: '福建',     value: 4870 },
+  { name: '河南',     value: 4650 },
+  { name: '湖南',     value: 4420 },
+  { name: '河北',     value: 4180 },
+  { name: '安徽',     value: 3960 },
+  { name: '辽宁',     value: 3720 },
+  { name: '陕西',     value: 3480 },
+  { name: '重庆',     value: 3240 },
+  { name: '江西',     value: 3050 },
+  { name: '天津',     value: 2880 },
+  { name: '云南',     value: 2650 },
+  { name: '广西',     value: 2480 },
+  { name: '山西',     value: 2250 },
+  { name: '贵州',     value: 2080 },
+  { name: '黑龙江',   value: 1920 },
+  { name: '吉林',     value: 1750 },
+  { name: '甘肃',     value: 1580 },
+  { name: '内蒙古',   value: 1420 },
+  { name: '新疆',     value: 1280 },
+  { name: '海南',     value: 1050 },
+  { name: '宁夏',     value: 820 },
+  { name: '青海',     value: 580 },
+  { name: '西藏',     value: 320 },
+  { name: '台湾',     value: 480 },
+  { name: '香港',     value: 920 },
+  { name: '澳门',     value: 280 }
+];
+
+var option = {
+  tooltip: {
+    trigger: 'item',
+    // formatter 函数：未匹配数据的省份 value 为 NaN，用 || 0 兜底
+    formatter: function (p) {
+      return p.name + '<br/>销售额：' + (p.value || 0).toLocaleString() + ' 万元';
+    }
+  },
+  // 【关键】visualMap：按 value（销售额）连续着色。
+  // type:'continuous' 适合连续数值；如果数据分档（如一线/二线）用 type:'piecewise'。
+  // inRange.color 从浅到深排列，ECharts 会按 value 大小在色阶上插值取色。
+  visualMap: {
+    type: 'continuous',
+    min: 0,
+    max: 9000,
+    // 色阶：浅青 → 中青 → 主青 → 深青，低值偏淡、高值偏深
+    inRange: { color: ['#e6f7ff', '#69c0ff', '#00d4ff', '#0050b3'] },
+    text: ['高', '低'],
+    textStyle: { color: '#666' },
+    // calculable: true 显示拖拽手柄，可手动拖动筛选数值区间
+    calculable: true,
+    // 水平放置在底部居中，避免竖向 visualMap 占据过多地图空间
+    orient: 'horizontal',
+    bottom: 10,
+    left: 'center'
+  },
+  series: [{
+    name: '销售额',
+    type: 'map',
+    // map: 'china' 引用已注册的地图名称，对应 china.js 中 registerMap('china', ...)
+    map: 'china',
+    // 【关键】roam: true 同时开启鼠标滚轮缩放和拖拽平移。
+    // 数据密集的小省份（如港澳台）需要放大才能看清，roam 是地图交互的标配。
+    // 也可设为 'move'（仅平移）或 'scale'（仅缩放）。
+    roam: true,
+    // 限制缩放范围，防止过度放大看不全或过度缩小看不清
+    scaleLimit: { min: 0.8, max: 3 },
+    // 地图在画布中的位置：顶部留 20px，底部留 60px 给 visualMap
+    top: 20,
+    bottom: 60,
+    // 默认区域样式：浅色填充 + 白色描边（省级边界线）
+    itemStyle: {
+      areaColor: '#e6f7ff',
+      borderColor: '#fff',
+      borderWidth: 1
+    },
+    // 默认显示省份名标签，字号 9 避免拥挤重叠
+    label: {
+      show: true,
+      fontSize: 9,
+      color: '#666'
+    },
+    // 【关键】emphasis：鼠标悬停时的高亮效果。
+    // 放大标签字号 + 加粗，区域加青色描边 + 阴影，让用户清楚当前聚焦哪个省。
+    emphasis: {
+      label: {
+        show: true,
+        fontSize: 12,
+        color: '#333',
+        fontWeight: 'bold'
+      },
+      itemStyle: {
+        borderColor: '#00d4ff',
+        borderWidth: 2,
+        shadowBlur: 15,
+        shadowColor: 'rgba(0, 212, 255, 0.4)'
+      }
+    },
+    data: salesData
+  }]
+};
+
+var chart = echarts.init(document.getElementById('chart'));
+chart.setOption(option);
+window.addEventListener('resize', function() { chart.resize(); });
+function toggleCode() {
+  document.getElementById('codePanel').classList.toggle('show');
+}
+document.getElementById('codePanel').textContent = optionToCode(option);
+</script>
+</body>
+</html>

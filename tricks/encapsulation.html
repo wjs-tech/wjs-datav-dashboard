@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>封装思路 | ECharts 配置菜谱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f5f7fa; color: #333; }
+  .topbar { background: #fff; border-bottom: 1px solid #e8e8e8; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .back-link { color: #00d4ff; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag { margin-left: auto; background: #f0f0f0; padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #888; }
+  .container { max-width: 800px; margin: 24px auto; padding: 0 24px; }
+  .note-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow: hidden; padding: 24px; }
+  .note-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #222; }
+  .note-card h2 { font-size: 17px; font-weight: 600; margin: 24px 0 12px; color: #333; padding-left: 8px; border-left: 3px solid #00d4ff; }
+  .note-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; color: #444; }
+  .note-card p { font-size: 14px; line-height: 1.8; color: #555; margin-bottom: 10px; }
+  .note-card ul, .note-card ol { font-size: 14px; line-height: 1.8; color: #555; margin-left: 24px; margin-bottom: 10px; }
+  .note-card li { margin-bottom: 6px; }
+  .note-card code { background: #f0f4f8; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; color: #c62828; }
+  .note-card pre { background: #1e1e2e; color: #cdd6f4; padding: 16px; border-radius: 6px; font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; line-height: 1.6; overflow-x: auto; margin: 12px 0; }
+  .note-card table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  .note-card th, .note-card td { border: 1px solid #e8e8e8; padding: 8px 12px; text-align: left; }
+  .note-card th { background: #f8f9fa; font-weight: 600; color: #333; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html" class="back-link">← 返回目录</a>
+  <h1>封装思路</h1>
+  <span class="tag">技巧笔记</span>
+</div>
+<div class="container">
+  <div class="note-card">
+    <h1>ECharts 封装思路笔记</h1>
+
+    <h2>为什么要封装</h2>
+    <p>原始 ECharts 配置动辄上百行，直接写在组件里会导致：代码冗余、维护困难、风格不统一。封装的目标是：<strong>复用配置、统一风格、简化调用</strong>。</p>
+
+    <h2>封装层级</h2>
+    <table>
+      <tr><th>层级</th><th>职责</th><th>示例</th></tr>
+      <tr><td>L1 主题</td><td>全局配色、字体、轴线样式</td><td>dark-tech.json</td></tr>
+      <tr><td>L2 图表组件</td><td>单图表类型封装（折线/柱/饼）</td><td>LineChart.vue</td></tr>
+      <tr><td>L3 业务图表</td><td>业务场景定制（销售趋势图）</td><td>SalesTrend.vue</td></tr>
+      <tr><td>L4 图表组合</td><td>多图表布局（大屏/看板）</td><td>Dashboard.vue</td></tr>
+    </table>
+
+    <h2>L1：主题封装</h2>
+    <p>把全局样式抽成独立 JSON，用 <code>echarts.registerTheme</code> 注册：</p>
+    <pre>// theme-dark-tech.js
+const darkTechTheme = {
+  color: ['#00d4ff', '#b46cff', '#00ff9d', '#ff9500', '#ff5e9c', '#ffd93d'],
+  backgroundColor: 'transparent',
+  textStyle: { color: '#cfe6ff', fontFamily: 'Microsoft YaHei' },
+  // 坐标轴
+  categoryAxis: {
+    axisLine: { lineStyle: { color: 'rgba(0, 212, 255, 0.3)' } },
+    axisLabel: { color: '#8aa9d6' },
+    splitLine: { show: false }
+  },
+  valueAxis: {
+    axisLine: { show: false },
+    axisLabel: { color: '#8aa9d6' },
+    splitLine: { lineStyle: { color: 'rgba(0, 212, 255, 0.08)' } }
+  },
+  // tooltip
+  tooltip: {
+    backgroundColor: 'rgba(10, 26, 62, 0.9)',
+    borderColor: '#00d4ff',
+    textStyle: { color: '#fff' }
+  }
+};
+
+// 注册主题
+echarts.registerTheme('dark-tech', darkTechTheme);
+
+// 使用时指定主题
+var chart = echarts.init(dom, 'dark-tech');</pre>
+    <p>好处：所有图表共享同一套样式，主题切换只需改 init 参数。</p>
+
+    <h2>L2：图表组件封装（Vue2 示例）</h2>
+    <pre>// BaseChart.vue - 基础图表组件
+&lt;template&gt;
+  &lt;div ref="chartRef" :style="{ width: width, height: height }"&gt;&lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script&gt;
+export default {
+  name: 'BaseChart',
+  props: {
+    option: { type: Object, required: true },
+    width: { type: String, default: '100%' },
+    height: { type: String, default: '300px' },
+    theme: { type: String, default: '' },
+    // 是否自适应父容器
+    resize: { type: Boolean, default: true }
+  },
+  watch: {
+    option: {
+      deep: true,
+      handler() { this.updateChart(); }
+    }
+  },
+  mounted() {
+    this.initChart();
+    if (this.resize) {
+      this.__resizeHandler = this.debounce(() => this.chart.resize(), 200);
+      window.addEventListener('resize', this.__resizeHandler);
+    }
+  },
+  beforeDestroy() {
+    if (this.__resizeHandler) {
+      window.removeEventListener('resize', this.__resizeHandler);
+    }
+    if (this.chart) {
+      this.chart.dispose();
+      this.chart = null;
+    }
+  },
+  methods: {
+    initChart() {
+      this.chart = echarts.init(this.$refs.chartRef, this.theme || null);
+      this.chart.setOption(this.option);
+    },
+    updateChart() {
+      if (this.chart) {
+        // notMerge: false 合并更新，比 true 全量替换快
+        this.chart.setOption(this.option, { notMerge: false });
+      }
+    },
+    debounce(fn, delay) {
+      let timer = null;
+      return function (...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+  }
+};
+&lt;/script&gt;</pre>
+
+    <h3>业务图表继承基础组件</h3>
+    <pre>// SalesLineChart.vue - 销售折线图
+&lt;template&gt;
+  &lt;base-chart :option="chartOption" :height="height" theme="dark-tech" /&gt;
+&lt;/template&gt;
+
+&lt;script&gt;
+import BaseChart from './BaseChart.vue';
+
+export default {
+  components: { BaseChart },
+  props: {
+    data: { type: Array, default: () => [] },
+    height: { type: String, default: '300px' }
+  },
+  computed: {
+    chartOption() {
+      return {
+        tooltip: { trigger: 'axis' },
+        xAxis: {
+          type: 'category',
+          data: this.data.map(d =&gt; d.month)
+        },
+        yAxis: { type: 'value', name: '万元' },
+        series: [{
+          type: 'line',
+          smooth: true,
+          data: this.data.map(d =&gt; d.value),
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(0, 212, 255, 0.35)' },
+              { offset: 1, color: 'rgba(0, 212, 255, 0.02)' }
+            ])
+          }
+        }]
+      };
+    }
+  }
+};
+&lt;/script&gt;</pre>
+
+    <h2>L3：配置化驱动</h2>
+    <p>把图表配置抽成数据，组件只负责渲染。适合后台管理系统的报表场景：</p>
+    <pre>// chart-configs.js - 集中管理图表配置
+export const lineChartConfig = {
+  // 基础配置（不变）
+  base: {
+    tooltip: { trigger: 'axis' },
+    grid: { left: 40, right: 20, top: 30, bottom: 30 }
+  },
+  // 可变部分（由数据填充）
+  build(data) {
+    return {
+      ...this.base,
+      xAxis: { type: 'category', data: data.xAxis },
+      yAxis: { type: 'value' },
+      series: data.series.map(s =&gt; ({
+        type: 'line',
+        name: s.name,
+        data: s.data,
+        smooth: true
+      }))
+    };
+  }
+};
+
+// 使用
+const option = lineChartConfig.build({
+  xAxis: ['1月', '2月', '3月'],
+  series: [{ name: '销售额', data: [100, 200, 150] }]
+});
+chart.setOption(option);</pre>
+
+    <h2>工厂模式：多类型图表统一入口</h2>
+    <pre>// chart-factory.js
+const chartBuilders = {
+  line: (data) =&gt; ({ type: 'line', data, smooth: true }),
+  bar: (data) =&gt; ({ type: 'bar', data, barWidth: '50%' }),
+  pie: (data) =&gt; ({ type: 'pie', radius: '60%', data })
+};
+
+function createChart(type, data, extra = {}) {
+  const builder = chartBuilders[type];
+  if (!builder) throw new Error('Unsupported chart type: ' + type);
+  return {
+    tooltip: { trigger: type === 'pie' ? 'item' : 'axis' },
+    series: [builder(data)],
+    ...extra
+  };
+}
+
+// 使用：一行创建任意类型图表
+chart.setOption(createChart('line', [100, 200, 150]));
+chart.setOption(createChart('pie', [{value:3280,name:'电子'}]));</pre>
+
+    <h2>封装避坑</h2>
+    <ul>
+      <li><strong>坑1</strong>：过度封装。把所有配置项都通过 props 传递，导致 props 膨胀到 30+。应该只暴露业务相关字段，样式配置放主题里</li>
+      <li><strong>坑2</strong>：忘记 dispose。组件卸载时未销毁实例，导致内存泄漏。务必在 <code>beforeDestroy</code> 中 <code>chart.dispose()</code></li>
+      <li><strong>坑3</strong>：watch 深度监听 option。大对象 deep watch 性能差。建议用 <code>setOption</code> 手动触发更新</li>
+      <li><strong>坑4</strong>：resize 未防抖。窗口拖动时频繁 resize 卡顿。加 200ms 防抖</li>
+      <li><strong>坑5</strong>：多实例同 id。v-for 渲染多个图表时用相同 id，导致只渲染第一个。用 ref 或动态 id</li>
+    </ul>
+
+    <h2>封装收益</h2>
+    <p>实际项目中的收益参考：</p>
+    <ul>
+      <li>代码量减少 60%：业务图表从 100+ 行降到 30 行</li>
+      <li>风格统一：主题切换一行代码搞定全站</li>
+      <li>维护成本降低：bug 修在基础组件，所有业务图表自动生效</li>
+      <li>新人上手快：只需关心数据，不用学 ECharts 配置</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

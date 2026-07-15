@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>散点图 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+  .chart-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .chart-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chart-header h2 { font-size: 16px; font-weight: 600; }
+  .toggle-btn {
+    background: #00d4ff;
+    color: #fff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: #00b8e0; }
+  .chart-body { padding: 20px; height: 420px; }
+  .code-panel {
+    display: none;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 20px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  .code-panel.show { display: block; }
+  .desc {
+    padding: 16px 20px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    background: #fafafa;
+    border-top: 1px solid #f0f0f0;
+  }
+  .desc p { margin-bottom: 6px; }
+  .desc code {
+    background: #e8e8e8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #c62828;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" class="back-link">← 返回目录</a>
+  <h1>散点图</h1>
+  <span class="tag">ECharts 5</span>
+</div>
+<div class="container">
+  <div class="chart-card">
+    <div class="chart-header">
+      <h2>用户行为分布分析</h2>
+      <button class="toggle-btn" onclick="toggleCode()">查看配置</button>
+    </div>
+    <div class="chart-body" id="chart"></div>
+    <pre class="code-panel" id="codePanel"></pre>
+    <div class="desc">
+      <p>散点图用于观察两个连续变量（访问时长 vs 消费金额）的相关性。<code>symbolSize</code> 函数化按「访问次数」映射点的大小（10~30），<code>visualMap</code> 按「消费金额」调节透明度（保留 series 颜色区分新老用户），<code>markLine</code> 画两条平均线辅助判断高低分布。三维度协同：颜色=用户类型、大小=访问次数、透明度=消费金额。</p>
+    </div>
+  </div>
+</div>
+<script>
+// ============ optionToCode：把 option 序列化成可读源码 ============
+// JSON.stringify 无法直接输出「函数」和「LinearGradient」对象，
+// 这里用「占位符 + 后处理替换」把它们还原成 JS 源码，保证「查看配置」面板与真实运行一致。
+function optionToCode(opt) {
+  var json = JSON.stringify(opt, function (key, value) {
+    // 1) LinearGradient → 占位 __LG__...__END__
+    if (value && typeof value === 'object' && value.type === 'linear' && Array.isArray(value.colorStops)) {
+      var stops = value.colorStops.map(function (s) {
+        return s.offset + '::' + s.color;
+      }).join(';;');
+      return '__LG__' + value.x + '~~' + value.y + '~~' + value.x2 + '~~' + value.y2 + '~~' + stops + '__END__';
+    }
+    // 2) 函数（如 symbolSize / formatter）→ 占位 __FN__...__END__
+    if (typeof value === 'function') {
+      return '__FN__' + value.toString() + '__END__';
+    }
+    return value;
+  }, 2);
+  // 还原 LinearGradient
+  json = json.replace(/"__LG__([\s\S]*?)__END__"/g, function (m, inner) {
+    var parts = inner.split('~~');
+    var x = parts[0], y = parts[1], x2 = parts[2], y2 = parts[3];
+    var stopsStr = parts[4] || '';
+    var stops = stopsStr.split(';;').filter(function (s) { return s; }).map(function (s) {
+      var p = s.split('::');
+      return '{ offset: ' + p[0] + ', color: "' + p[1] + '" }';
+    }).join(', ');
+    return 'new echarts.graphic.LinearGradient(' + x + ', ' + y + ', ' + x2 + ', ' + y2 + ', [' + stops + '])';
+  });
+  // 还原函数（去掉外层引号 + 反转义换行/引号）
+  json = json.replace(/"__FN__([\s\S]*?)__END__"/g, function (m, inner) {
+    return JSON.parse('"' + inner + '"');
+  });
+  return json;
+}
+// 16 进制色值 → "r,g,b" 字符串，用于生成带透明度的 rgba 颜色
+function hexToRgb(hex) {
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
+  return r + ',' + g + ',' + b;
+}
+
+// ============ 构造 50 个用户样本 ============
+// 每个用户：[访问时长(分钟), 消费金额(元), 访问次数]
+// 用一个简单的线性同余生成器（LCG）保证每次刷新数据稳定；实战中数据来自后端接口。
+function makeRng(seed) {
+  var s = seed;
+  return function () {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+var rng = makeRng(20240601);
+var newUser = [], oldUser = [];
+for (var i = 0; i < 25; i++) {
+  // 新用户：访问时长偏短、消费偏低、访问次数少
+  newUser.push([
+    Math.round(2 + rng() * 18),    // 访问时长 2~20 分钟
+    Math.round(50 + rng() * 450),  // 消费 50~500 元
+    Math.round(1 + rng() * 8)      // 访问次数 1~9
+  ]);
+}
+for (var j = 0; j < 25; j++) {
+  // 老用户：访问时长偏长、消费偏高、访问次数多
+  oldUser.push([
+    Math.round(10 + rng() * 40),     // 访问时长 10~50 分钟
+    Math.round(200 + rng() * 1800),   // 消费 200~2000 元
+    Math.round(5 + rng() * 25)        // 访问次数 5~30
+  ]);
+}
+
+// ============ 计算归一化所需的最值 ============
+// symbolSize 需要把「访问次数」线性映射到 10~30 的圆点像素直径
+var allPts = newUser.concat(oldUser);
+var allVisits = allPts.map(function (d) { return d[2]; });
+var allAmounts = allPts.map(function (d) { return d[1]; });
+var minV = Math.min.apply(null, allVisits);
+var maxV = Math.max.apply(null, allVisits);
+var minAmount = Math.min.apply(null, allAmounts);
+var maxAmount = Math.max.apply(null, allAmounts);
+// 全局平均，用于 markLine
+var avgDuration = allPts.reduce(function (s, d) { return s + d[0]; }, 0) / allPts.length;
+var avgAmount = allPts.reduce(function (s, d) { return s + d[1]; }, 0) / allPts.length;
+
+var option = {
+  // tooltip：trigger:'item' 是散点图默认，悬停某个点显示完整信息
+  tooltip: {
+    trigger: 'item',
+    formatter: function (p) {
+      // p.value 是该点的数据数组 [时长, 金额, 次数]
+      var d = p.value;
+      return '<b>' + p.seriesName + '</b><br/>访问时长：' + d[0] + ' 分钟<br/>消费金额：' + d[1] + ' 元<br/>访问次数：' + d[2] + ' 次';
+    }
+  },
+  // 图例放顶部，和柱状图保持一致动线
+  legend: { top: 8, data: ['新用户', '老用户'] },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: 70, // 给底部 visualMap 滑块留出空间
+    top: 56,
+    containLabel: true
+  },
+  xAxis: {
+    type: 'value',
+    name: '访问时长（分钟）',
+    nameLocation: 'middle',
+    nameGap: 28,
+    nameTextStyle: { color: '#999' },
+    scale: true, // 不强制从 0 开始，让散点分布更聚焦
+    splitLine: { lineStyle: { color: '#f0f0f0' } },
+    axisLabel: { color: '#666' }
+  },
+  yAxis: {
+    type: 'value',
+    name: '消费金额（元）',
+    nameTextStyle: { color: '#999' },
+    scale: true,
+    splitLine: { lineStyle: { color: '#f0f0f0' } },
+    axisLabel: { color: '#666' }
+  },
+  // visualMap：按「消费金额」连续映射。
+  // 这里用 colorAlpha 通道而非 color——因为颜色已用于区分新老用户（青/紫），
+  // visualMap 的 color 通道会覆盖 series itemStyle.color；改用 colorAlpha 调节透明度，
+  // 既能「按消费金额着色」（低消费偏淡、高消费偏浓），又不破坏新老用户的颜色区分。
+  visualMap: {
+    type: 'continuous',
+    min: minAmount,
+    max: maxAmount,
+    dimension: 1, // 数据第 2 维（消费金额）：[0]=时长 [1]=金额 [2]=次数
+    seriesIndex: [0, 1], // 应用到新/老两个 series
+    inRange: { colorAlpha: [0.25, 1] }, // 低消费→0.25 透明，高消费→完全不透明
+    text: ['高消费', '低消费'],
+    textStyle: { color: '#666' },
+    calculable: true, // 显示拖拽手柄，可拖动筛选金额区间
+    bottom: 10,
+    left: 'center'
+  },
+  series: [
+    {
+      name: '新用户',
+      type: 'scatter',
+      data: newUser,
+      // 颜色区分新老用户：新用户青、老用户紫
+      itemStyle: { color: '#00d4ff' },
+      // symbolSize 函数化：把第 3 维（访问次数）归一化后映射到 10~30 像素。
+      // 用函数的好处是数据增减后大小会自动联动，无需预计算；ECharts 会逐点回调。
+      symbolSize: function (data) {
+        var visits = data[2];
+        var ratio = (visits - minV) / (maxV - minV); // 0~1
+        return 10 + ratio * 20; // 10~30
+      },
+      // markLine：画两条全局平均线，辅助判断「高低分布」象限。
+      // 用显式 xAxis/yAxis 坐标而非 type:'average'，避免 valueIndex 语义不清的坑。
+      markLine: {
+        symbol: ['none', 'none'],
+        precision: 0,
+        lineStyle: { type: 'dashed', color: '#ff5e9c', width: 1.5 },
+        label: { show: true, position: 'end', color: '#ff5e9c', fontSize: 12 },
+        data: [
+          { yAxis: avgAmount, name: '平均消费 ' + Math.round(avgAmount) + '元' },
+          { xAxis: avgDuration, name: '平均时长 ' + Math.round(avgDuration) + '分' }
+        ]
+      }
+    },
+    {
+      name: '老用户',
+      type: 'scatter',
+      data: oldUser,
+      itemStyle: { color: '#b46cff' },
+      symbolSize: function (data) {
+        var visits = data[2];
+        var ratio = (visits - minV) / (maxV - minV);
+        return 10 + ratio * 20;
+      }
+    }
+  ]
+};
+
+var chart = echarts.init(document.getElementById('chart'));
+chart.setOption(option);
+window.addEventListener('resize', function() { chart.resize(); });
+function toggleCode() {
+  document.getElementById('codePanel').classList.toggle('show');
+}
+document.getElementById('codePanel').textContent = optionToCode(option);
+</script>
+</body>
+</html>

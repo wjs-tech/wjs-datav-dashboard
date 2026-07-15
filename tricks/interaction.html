@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交互技巧 | ECharts 配置菜谱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 800px; margin: 24px auto; padding: 0 24px; }
+  .note-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+    padding: 24px;
+  }
+  .note-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #222; }
+  .note-card h2 { font-size: 17px; font-weight: 600; margin: 24px 0 12px; color: #333; padding-left: 8px; border-left: 3px solid #00d4ff; }
+  .note-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; color: #444; }
+  .note-card p { font-size: 14px; line-height: 1.8; color: #555; margin-bottom: 10px; }
+  .note-card ul, .note-card ol { font-size: 14px; line-height: 1.8; color: #555; margin-left: 24px; margin-bottom: 10px; }
+  .note-card li { margin-bottom: 6px; }
+  .note-card code {
+    background: #f0f4f8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    color: #c62828;
+  }
+  .note-card pre {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 16px;
+    border-radius: 6px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  .note-card blockquote {
+    border-left: 3px solid #00d4ff;
+    padding: 8px 16px;
+    background: #f8fcff;
+    margin: 12px 0;
+    color: #666;
+    font-size: 14px;
+  }
+  .note-card table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  .note-card th, .note-card td {
+    border: 1px solid #e8e8e8;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  .note-card th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #333;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html" class="back-link">← 返回目录</a>
+  <h1>交互技巧</h1>
+  <span class="tag">技巧笔记</span>
+</div>
+<div class="container">
+  <div class="note-card">
+    <h1>交互技巧笔记</h1>
+
+    <h2>场景</h2>
+    <p>图表的交互体验决定了数据可视化的可用性。好的交互应该：响应及时、反馈明确、不打扰用户。</p>
+
+    <h2>tooltip 高级配置</h2>
+
+    <h3>1. 自定义 tooltip 样式</h3>
+    <pre>tooltip: {
+  trigger: 'axis',
+  backgroundColor: 'rgba(10, 26, 62, 0.9)',
+  borderColor: '#00d4ff',
+  borderWidth: 1,
+  padding: [8, 12],
+  textStyle: {
+    color: '#fff',
+    fontSize: 12
+  },
+  // 自定义内容（支持 HTML）
+  formatter: function (params) {
+    var html = '&lt;div style="font-weight:bold;margin-bottom:4px"&gt;' + params[0].name + '&lt;/div&gt;';
+    params.forEach(function (p) {
+      html += '&lt;div style="display:flex;justify-content:space-between;width:120px"&gt;';
+      html += '&lt;span&gt;' + p.marker + p.seriesName + '&lt;/span&gt;';
+      html += '&lt;span style="color:' + p.color + ';font-weight:bold"&gt;' + p.value + '万&lt;/span&gt;';
+      html += '&lt;/div&gt;';
+    });
+    return html;
+  }
+}</pre>
+    <p>关键：<code>formatter</code> 返回 HTML 字符串，<code>params</code> 是数组（trigger: 'axis' 时含所有系列）。</p>
+
+    <h3>2. tooltip 延迟与联动</h3>
+    <pre>tooltip: {
+  showDelay: 50,   // 鼠标移入后 50ms 才显示，避免快速划过时闪烁
+  hideDelay: 100,  // 鼠标移出后 100ms 才隐藏，移到相邻柱子时不闪烁
+  transitionDuration: 0.2, // 过渡动画时长
+  // 联动：多个图表共享 tooltip（connect）
+  // 在 chartA 和 chartB 上分别调用：
+  // chartA.group = 'group1'; chartB.group = 'group1';
+  // echarts.connect('group1');
+}</pre>
+
+    <h2>emphasis 高亮交互</h2>
+
+    <h3>悬停高亮当前项，淡化其他项</h3>
+    <pre>series: [{
+  type: 'bar',
+  emphasis: {
+    focus: 'self', // 只高亮当前项，淡化其他
+    itemStyle: {
+      shadowBlur: 10,
+      shadowColor: 'rgba(0, 212, 255, 0.5)'
+    },
+    label: {
+      show: true,
+      fontSize: 14,
+      fontWeight: 'bold'
+    }
+  },
+  // 非高亮项的样式
+  itemStyle: { color: '#00d4ff' }
+}]</pre>
+    <p><code>focus</code> 可选值：<code>'none'</code>（默认）、<code>'self'</code>（高亮自身）、<code>'series'</code>（高亮整个系列）、<code>'ancestor'</code>（高亮祖先节点，树图用）。</p>
+
+    <h2>legend 交互控制</h2>
+
+    <h3>图例点击切换显示，自定义图例样式</h3>
+    <pre>legend: {
+  data: ['销售额', '利润', '成本'],
+  // 图例位置
+  top: 10, right: 20,
+  // 图例样式
+  itemWidth: 14,
+  itemHeight: 10,
+  itemGap: 20,
+  textStyle: { color: '#666', fontSize: 12 },
+  // 选中状态
+  selected: {
+    '销售额': true,
+    '利润': true,
+    '成本': false  // 默认隐藏成本
+  },
+  // 不可点击的图例（灰色）
+  inactiveColor: '#ccc'
+}</pre>
+
+    <h3>监听图例点击事件</h3>
+    <pre>chart.on('legendselectchanged', function (params) {
+  console.log('选中的图例:', params.selected);
+  // 可以在这里发请求重新加载数据
+  // 或动态切换图表类型
+});</pre>
+
+    <h2>dataZoom 数据缩放</h2>
+
+    <h3>滑动条 + 内置缩放</h3>
+    <pre>dataZoom: [
+  {
+    type: 'slider',   // 滑动条
+    xAxisIndex: 0,
+    start: 0,         // 默认显示 0% 起
+    end: 50,          // 到 50%（前半部分）
+    height: 20,
+    bottom: 10,
+    borderColor: '#d9d9d9',
+    fillerColor: 'rgba(24, 144, 255, 0.2)',
+    handleStyle: { color: '#1890ff' }
+  },
+  {
+    type: 'inside',   // 鼠标滚轮/触摸缩放
+    xAxisIndex: 0,
+    start: 0,
+    end: 50,
+    // 移动端友好
+    zoomOnMouseWheel: 'shift',  // 按住 shift 滚轮缩放
+    moveOnMouseWheel: true      // 普通滚轮平移
+  }
+]</pre>
+
+    <h2>图表联动 connect</h2>
+
+    <h3>多个图表 tooltip 联动</h3>
+    <pre>// 两个折线图，鼠标悬停在 A 图上，B 图同步高亮相同 X 轴
+var chartA = echarts.init(document.getElementById('chartA'));
+var chartB = echarts.init(document.getElementById('chartB'));
+
+// 设置相同的 group
+chartA.group = 'sales';
+chartB.group = 'sales';
+
+// 建立联动
+echarts.connect('sales');
+
+chartA.setOption(optionA);
+chartB.setOption(optionB);</pre>
+    <p>适用场景：上下排列的多图表，X 轴相同（如时间），鼠标悬停时同步显示 tooltip。</p>
+
+    <h2>事件监听</h2>
+
+    <h3>点击数据项跳转详情页</h3>
+    <pre>chart.on('click', function (params) {
+  console.log('点击的系列:', params.seriesName);
+  console.log('点击的数据:', params.name, params.value);
+  console.log('数据索引:', params.dataIndex);
+  // 跳转到详情页
+  window.open('/detail?id=' + params.data.id, '_blank');
+});
+
+// 其他常用事件
+chart.on('mouseover', function (params) { /* 悬停 */ });
+chart.on('mouseout', function (params) { /* 移出 */ });
+chart.on('datazoom', function (params) { /* 缩放变化 */ });
+chart.on('legendselectchanged', function (params) { /* 图例切换 */ });</pre>
+
+    <h2>动画控制</h2>
+
+    <h3>入场动画 + 更新动画</h3>
+    <pre>series: [{
+  type: 'line',
+  // 入场动画
+  animation: true,
+  animationDuration: 1000,       // 入场时长
+  animationEasing: 'cubicOut',  // 缓动函数
+  // 更新动画（数据变化时）
+  animationDurationUpdate: 500,
+  animationEasingUpdate: 'cubicInOut'
+}]</pre>
+    <p>常用缓动：<code>'cubicOut'</code>（出场）、<code>'cubicInOut'</code>（更新）、<code>'elasticOut'</code>（弹性，饼图常用）、<code>'bounceOut'</code>（弹跳）。</p>
+
+    <h2>交互决策表</h2>
+    <table>
+      <tr><th>场景</th><th>推荐交互</th></tr>
+      <tr><td>数据点&lt;20</td><td>tooltip + emphasis</td></tr>
+      <tr><td>数据点 20-100</td><td>tooltip + dataZoom</td></tr>
+      <tr><td>数据点&gt;100</td><td>dataZoom + 联动</td></tr>
+      <tr><td>多图表同 X 轴</td><td>connect 联动</td></tr>
+      <tr><td>需要跳转详情</td><td>click 事件</td></tr>
+      <tr><td>移动端</td><td>关闭 emphasis，保留 tooltip</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>

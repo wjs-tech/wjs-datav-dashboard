@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>深蓝科技风主题 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, sans-serif;
+    color: #cfe6ff;
+    background: #0a1a3e;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(0, 212, 255, 0.12) 0%, transparent 45%),
+      radial-gradient(ellipse at 80% 100%, rgba(180, 108, 255, 0.10) 0%, transparent 45%),
+      linear-gradient(180deg, #0a1a3e 0%, #06122c 100%);
+    z-index: -2;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 212, 255, 0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .topbar {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+    background: linear-gradient(180deg, rgba(0, 80, 180, 0.35) 0%, transparent 100%);
+    border-bottom: 1px solid rgba(0, 212, 255, 0.25);
+    position: relative;
+  }
+  .topbar::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), transparent);
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .back-link { color: #00d4ff; text-decoration: none; font-size: 14px; }
+  .topbar h1 {
+    font-size: 22px; font-weight: 700; color: #fff;
+    letter-spacing: 3px;
+    text-shadow: 0 0 18px rgba(0, 212, 255, 0.7);
+  }
+  .topbar .tag {
+    font-size: 12px; color: #00d4ff; letter-spacing: 2px;
+    background: rgba(0, 212, 255, 0.1);
+    padding: 4px 12px;
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    border-radius: 4px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding: 20px;
+  }
+  .chart-card {
+    background: rgba(16, 36, 78, 0.55);
+    border: 1px solid rgba(0, 212, 255, 0.25);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .chart-card::before, .chart-card::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    border: 2px solid #00d4ff;
+    pointer-events: none;
+  }
+  .chart-card::before { top: 0; left: 0; border-right: none; border-bottom: none; }
+  .chart-card::after { bottom: 0; right: 0; border-left: none; border-top: none; }
+  .card-header {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba(0, 212, 255, 0.25);
+    background: linear-gradient(90deg, rgba(0, 212, 255, 0.12), transparent);
+  }
+  .card-title {
+    font-size: 14px; font-weight: 600; color: #fff;
+    letter-spacing: 2px;
+    position: relative;
+    padding-left: 12px;
+  }
+  .card-title::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%;
+    transform: translateY(-50%);
+    width: 4px; height: 14px;
+    background: #00d4ff;
+    box-shadow: 0 0 6px #00d4ff;
+  }
+  .chart-body { height: 320px; padding: 8px; }
+  .info-section { padding: 20px 30px 40px; }
+  .info-section h2 {
+    font-size: 16px; color: #00d4ff;
+    margin-bottom: 12px; letter-spacing: 2px;
+  }
+  .info-section p {
+    color: #8aa9d6; font-size: 14px;
+    line-height: 1.8; margin-bottom: 8px;
+  }
+  .info-section code {
+    background: rgba(0, 212, 255, 0.1);
+    padding: 2px 8px; border-radius: 3px;
+    color: #00d4ff;
+    font-family: 'Consolas', monospace; font-size: 13px;
+  }
+  .color-list { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .color-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8aa9d6; }
+  .color-swatch { width: 24px; height: 24px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); }
+  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-left">
+    <a href="../index.html" class="back-link">← 返回目录</a>
+    <h1>深蓝科技风主题</h1>
+  </div>
+  <span class="tag">DARK TECH THEME</span>
+</div>
+
+<div class="grid">
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">销售趋势（折线图）</span></div>
+    <div class="chart-body" id="chartLine"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">区域分布（柱状图）</span></div>
+    <div class="chart-body" id="chartBar"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">分类占比（饼图）</span></div>
+    <div class="chart-body" id="chartPie"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-header"><span class="card-title">完成率（仪表盘）</span></div>
+    <div class="chart-body" id="chartGauge"></div>
+  </div>
+</div>
+
+<div class="info-section">
+  <h2>主题说明</h2>
+  <p>这是一套从实际工业大屏项目中提炼的深蓝科技风 ECharts 主题。核心特征：</p>
+  <p>1. 暗色背景 <code>#0a1a3e</code> 配合霓虹色系，数据元素高对比度发光</p>
+  <p>2. 坐标轴、网格线使用 <code>rgba(0, 212, 255, 0.x)</code> 半透明青色，融入背景不抢焦点</p>
+  <p>3. 提示框统一深色背景 <code>rgba(10, 26, 62, 0.9)</code> + 青色边框</p>
+  <p>4. 面积填充使用 <code>LinearGradient</code> 从亮色渐变到透明，营造光晕效果</p>
+  <div class="color-list">
+    <div class="color-item"><div class="color-swatch" style="background:#00d4ff"></div>#00d4ff 霓虹青</div>
+    <div class="color-item"><div class="color-swatch" style="background:#b46cff"></div>#b46cff 科技紫</div>
+    <div class="color-item"><div class="color-swatch" style="background:#00ff9d"></div>#00ff9d 荧光绿</div>
+    <div class="color-item"><div class="color-swatch" style="background:#ff9500"></div>#ff9500 警示橙</div>
+    <div class="color-item"><div class="color-swatch" style="background:#ff5e9c"></div>#ff5e9c 数据粉</div>
+    <div class="color-item"><div class="color-swatch" style="background:#ffd93d"></div>#ffd93d 高亮黄</div>
+  </div>
+</div>
+
+<script>
+var COLOR = { neon:'#00d4ff', purple:'#b46cff', green:'#00ff9d', orange:'#ff9500', pink:'#ff5e9c', yellow:'#ffd93d' };
+var baseTextStyle = { color: '#cfe6ff', fontFamily: 'Microsoft YaHei' };
+var splitLineStyle = { color: 'rgba(0, 212, 255, 0.08)' };
+var axisLineColor = { color: 'rgba(0, 212, 255, 0.3)' };
+var tooltipStyle = { backgroundColor: 'rgba(10, 26, 62, 0.9)', borderColor: COLOR.neon, textStyle: { color: '#fff' } };
+
+var chartLine = echarts.init(document.getElementById('chartLine'));
+chartLine.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'axis', backgroundColor: tooltipStyle.backgroundColor, borderColor: tooltipStyle.borderColor, textStyle: tooltipStyle.textStyle },
+  grid: { left: 40, right: 16, top: 30, bottom: 30 },
+  xAxis: { type: 'category', boundaryGap: false, data: ['1月','2月','3月','4月','5月','6月','7月','8月'], axisLine: { lineStyle: axisLineColor }, axisLabel: { color: '#8aa9d6', fontSize: 11 }, axisTick: { show: false } },
+  yAxis: { type: 'value', axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#8aa9d6', fontSize: 11 }, splitLine: { lineStyle: splitLineStyle } },
+  series: [{ type: 'line', smooth: true, symbol: 'circle', symbolSize: 6, data: [620,750,820,890,950,1020,1080,1150], lineStyle: { color: COLOR.neon, width: 2, shadowColor: COLOR.neon, shadowBlur: 8 }, itemStyle: { color: COLOR.neon, borderColor: '#fff', borderWidth: 1 }, areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(0,212,255,0.35)'},{offset:1,color:'rgba(0,212,255,0.02)'}]) } }]
+});
+
+var chartBar = echarts.init(document.getElementById('chartBar'));
+var barData = [{name:'华东',value:2860},{name:'华北',value:2240},{name:'华南',value:2580},{name:'西南',value:1480},{name:'西北',value:920},{name:'华中',value:1720}];
+var barColors = [COLOR.neon, COLOR.purple, COLOR.green, COLOR.orange, COLOR.pink, COLOR.yellow];
+chartBar.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: tooltipStyle.backgroundColor, borderColor: tooltipStyle.borderColor, textStyle: tooltipStyle.textStyle },
+  grid: { left: 45, right: 20, top: 30, bottom: 30 },
+  xAxis: { type: 'category', data: barData.map(function(d){return d.name;}), axisLine: { lineStyle: axisLineColor }, axisLabel: { color: '#cfe6ff', fontSize: 12 }, axisTick: { show: false } },
+  yAxis: { type: 'value', axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#8aa9d6', fontSize: 11 }, splitLine: { lineStyle: splitLineStyle } },
+  series: [{ type: 'bar', barWidth: '45%', data: barData.map(function(d,i){return{value:d.value,itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:barColors[i]},{offset:1,color:'rgba(0,212,255,0.05)'}]),borderRadius:[4,4,0,0]}};}), label: { show: true, position: 'top', color: '#fff', fontSize: 11, fontWeight: 'bold' } }]
+});
+
+var chartPie = echarts.init(document.getElementById('chartPie'));
+chartPie.setOption({
+  textStyle: baseTextStyle,
+  tooltip: { trigger: 'item', formatter: '{b}: {c}万 ({d}%)', backgroundColor: tooltipStyle.backgroundColor, borderColor: tooltipStyle.borderColor, textStyle: tooltipStyle.textStyle },
+  legend: { bottom: 4, textStyle: { color: '#8aa9d6', fontSize: 11 }, itemWidth: 10, itemHeight: 10 },
+  color: [COLOR.neon, COLOR.purple, COLOR.green, COLOR.orange, COLOR.pink],
+  series: [{ type: 'pie', radius: ['35%','62%'], center: ['50%','45%'], avoidLabelOverlap: true, itemStyle: { borderColor: '#0a1a3e', borderWidth: 2 }, label: { color: '#cfe6ff', fontSize: 11, formatter: '{b}\n{d}%' }, labelLine: { lineStyle: { color: 'rgba(0, 212, 255, 0.4)' } }, data: [{value:3280,name:'电子产品'},{value:2150,name:'家居'},{value:1860,name:'服饰'},{value:1240,name:'食品'},{value:760,name:'其他'}] }]
+});
+
+var chartGauge = echarts.init(document.getElementById('chartGauge'));
+chartGauge.setOption({
+  textStyle: baseTextStyle,
+  series: [{ type: 'gauge', radius: '85%', center: ['50%','55%'], startAngle: 200, endAngle: -20, min: 0, max: 100, splitNumber: 10, axisLine: { lineStyle: { width: 14, color: [[0.6,COLOR.orange],[0.78,COLOR.yellow],[1,COLOR.green]] } }, pointer: { itemStyle: { color: COLOR.neon }, length: '60%', width: 4 }, anchor: { show: true, size: 14, itemStyle: { color: '#fff', borderColor: COLOR.neon, borderWidth: 2 } }, axisTick: { distance: -20, length: 6, lineStyle: { color: 'rgba(255,255,255,0.5)' } }, splitLine: { distance: -22, length: 12, lineStyle: { color: '#fff', width: 2 } }, axisLabel: { distance: -38, color: '#8aa9d6', fontSize: 10 }, detail: { valueAnimation: true, formatter: '{value}%', color: '#fff', fontSize: 28, fontWeight: 'bold', offsetCenter: [0,'40%'] }, data: [{ value: 78, name: '完成率' }], title: { offsetCenter: [0,'70%'], color: '#8aa9d6', fontSize: 12 } }]
+});
+
+window.addEventListener('resize', function() { chartLine.resize(); chartBar.resize(); chartPie.resize(); chartGauge.resize(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多维雷达对比 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+  .chart-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .chart-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chart-header h2 { font-size: 16px; font-weight: 600; }
+  .toggle-btn {
+    background: #00d4ff;
+    color: #fff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: #00b8e0; }
+  .chart-body { padding: 20px; height: 420px; }
+  .code-panel {
+    display: none;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 20px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  .code-panel.show { display: block; }
+  .desc {
+    padding: 16px 20px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    background: #fafafa;
+    border-top: 1px solid #f0f0f0;
+  }
+  .desc p { margin-bottom: 6px; }
+  .desc code {
+    background: #e8e8e8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #c62828;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" class="back-link">← 返回目录</a>
+  <h1>多维雷达对比</h1>
+  <span class="tag">ECharts 5</span>
+</div>
+<div class="container">
+  <div class="chart-card">
+    <div class="chart-header">
+      <h2>团队能力评估对比</h2>
+      <button class="toggle-btn" onclick="toggleCode()">查看配置</button>
+    </div>
+    <div class="chart-body" id="chart"></div>
+    <pre class="code-panel" id="codePanel"></pre>
+    <div class="desc">
+      <p>雷达图适合 3-8 个维度的综合能力对比，一眼看出各团队「长板」与「短板」。关键配置在 <code>radar.indicator</code>：每个维度一个 <code>{ name, max }</code>，max 必须统一量纲否则形状会失真。</p>
+      <p><code>shape: 'polygon'</code> 多边形（默认）便于对齐网格线读数，对比 <code>'circle'</code> 圆形更柔和但读数稍难。多系列对比时 <code>areaStyle.opacity</code> 控在 0.2 左右：太高会相互遮挡，太低又看不出区域轮廓。配 <code>emphasis.label.show</code> 让悬停时高亮显示具体数值。</p>
+    </div>
+  </div>
+</div>
+<script>
+// ============ optionToCode：把 option 序列化成可读源码 ============
+// JSON.stringify 无法直接输出「函数」和「LinearGradient」对象，
+// 这里用「占位符 + 后处理替换」把它们还原成 JS 源码，保证「查看配置」面板与真实运行一致。
+function optionToCode(opt) {
+  var json = JSON.stringify(opt, function (key, value) {
+    // 1) LinearGradient → 占位 __LG__...__END__
+    if (value && typeof value === 'object' && value.type === 'linear' && Array.isArray(value.colorStops)) {
+      var stops = value.colorStops.map(function (s) {
+        return s.offset + '::' + s.color;
+      }).join(';;');
+      return '__LG__' + value.x + '~~' + value.y + '~~' + value.x2 + '~~' + value.y2 + '~~' + stops + '__END__';
+    }
+    // 2) 函数（如 tooltip.formatter / label.formatter）→ 占位 __FN__...__END__
+    if (typeof value === 'function') {
+      return '__FN__' + value.toString() + '__END__';
+    }
+    return value;
+  }, 2);
+  // 还原 LinearGradient
+  json = json.replace(/"__LG__([\s\S]*?)__END__"/g, function (m, inner) {
+    var parts = inner.split('~~');
+    var x = parts[0], y = parts[1], x2 = parts[2], y2 = parts[3];
+    var stopsStr = parts[4] || '';
+    var stops = stopsStr.split(';;').filter(function (s) { return s; }).map(function (s) {
+      var p = s.split('::');
+      return '{ offset: ' + p[0] + ', color: "' + p[1] + '" }';
+    }).join(', ');
+    return 'new echarts.graphic.LinearGradient(' + x + ', ' + y + ', ' + x2 + ', ' + y2 + ', [' + stops + '])';
+  });
+  // 还原函数（去掉外层引号 + 反转义换行/引号）
+  json = json.replace(/"__FN__([\s\S]*?)__END__"/g, function (m, inner) {
+    return JSON.parse('"' + inner + '"');
+  });
+  return json;
+}
+// 16 进制色值 → "r,g,b" 字符串，用于生成带透明度的 rgba 颜色
+function hexToRgb(hex) {
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
+  return r + ',' + g + ',' + b;
+}
+
+// ============ 数据：3 个团队 × 6 个能力维度（满分 100）============
+// 雷达图适用场景：多维综合能力评估、产品多指标对比、个人技能画像。
+// 维度数量建议 3-8 个：太少画不出形状，太多标签挤在一起难读。
+var dimensions = ['执行力', '创新力', '协作力', '专业度', '稳定性', '响应速度'];
+// A 队：执行强、创新弱（典型交付型团队）
+// B 队：创新强、协作弱（典型攻坚型团队）
+// C 队：协作强、执行弱（典型协调型团队）
+var teamData = {
+  'A队': [92, 68, 78, 88, 82, 75],
+  'B队': [75, 92, 70, 85, 78, 88],
+  'C队': [68, 80, 95, 72, 85, 82]
+};
+// 配色：A队-青 / B队-紫 / C队-橙
+var colors = ['#00d4ff', '#b46cff', '#ff9500'];
+var teams = ['A队', 'B队', 'C队'];
+
+// 构建 series：每个团队一个 series，便于独立配色和图例控制
+var series = teams.map(function (name, idx) {
+  return {
+    name: name,
+    type: 'radar',
+    // emphasis 高亮时显示各维度具体数值，默认雷达图不显示数值避免标签过多
+    emphasis: {
+      label: { show: true, color: colors[idx], fontWeight: 'bold' }
+    },
+    data: [{
+      value: teamData[name],
+      name: name,
+      // 线条颜色 + 面积填充分开设置：线条要清晰，面积要半透明
+      itemStyle: { color: colors[idx] },
+      lineStyle: { width: 2, color: colors[idx] },
+      // 【关键】areaStyle.opacity 控制填充透明度。
+      // 多系列对比时务必调低（0.2 左右）：太高会互相遮挡看不清下层，
+      // 太低又失去区域感，0.2 是兼顾「可见」与「不挡」的平衡点。
+      areaStyle: { color: 'rgba(' + hexToRgb(colors[idx]) + ',0.2)' }
+    }]
+  };
+});
+
+var option = {
+  // 图例放顶部：雷达图图例默认在底部，放顶部更贴近图形主体
+  legend: { top: 8, data: teams },
+  // tooltip 默认即可：雷达图自带按维度展示数值的能力，无需自定义 formatter
+  tooltip: {},
+  radar: {
+    // 【关键】indicator 定义雷达图的维度骨架：每个 { name, max } 对应一条轴。
+    // name 是维度名，max 是该轴的最大刻度。
+    // max 必须统一量纲（这里都是 100 分制），否则轴长不一致会让形状失真。
+    indicator: dimensions.map(function (d) {
+      return { name: d, max: 100 };
+    }),
+    // shape: 'polygon' 多边形（默认），网格线呈直线，便于对齐读数；
+    // 对比 'circle' 圆形：网格线呈同心圆，视觉更柔和但读数稍难。
+    // 能力评估场景推荐 polygon，棱角分明更能体现「长板/短板」的对比感。
+    shape: 'polygon',
+    // 分割分割层数：层数太多网格密集显得乱，太少精度不够，5 层（每 20 分一格）刚好
+    splitNumber: 5,
+    center: ['50%', '55%'], // 略下移，给顶部图例腾空间
+    radius: '65%',
+    // 轴线（从中心到各顶点的辐射线）样式
+    axisName: {
+      color: '#666',
+      fontSize: 13,
+      // 顶点标签与轴线留间距，避免文字贴着顶点
+      padding: [3, 6]
+    },
+    splitLine: {
+      lineStyle: { color: '#e0e0e0' }
+    },
+    splitArea: {
+      // 交替底色让层次更分明：从内到外深浅交替，一眼看出分值高低区间
+      areaStyle: {
+        color: ['rgba(0,212,255,0.02)', 'rgba(0,212,255,0.05)']
+      }
+    },
+    axisLine: {
+      lineStyle: { color: '#e0e0e0' }
+    }
+  },
+  series: series
+};
+
+var chart = echarts.init(document.getElementById('chart'));
+chart.setOption(option);
+window.addEventListener('resize', function() { chart.resize(); });
+function toggleCode() {
+  document.getElementById('codePanel').classList.toggle('show');
+}
+document.getElementById('codePanel').textContent = optionToCode(option);
+</script>
+</body>
+</html>

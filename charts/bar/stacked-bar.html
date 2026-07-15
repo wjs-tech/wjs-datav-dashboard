@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>堆叠柱状图 | ECharts 配置菜谱</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 24px; }
+  .chart-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .chart-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chart-header h2 { font-size: 16px; font-weight: 600; }
+  .toggle-btn {
+    background: #00d4ff;
+    color: #fff;
+    border: none;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.2s;
+  }
+  .toggle-btn:hover { background: #00b8e0; }
+  .chart-body { padding: 20px; height: 420px; }
+  .code-panel {
+    display: none;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 20px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+  .code-panel.show { display: block; }
+  .desc {
+    padding: 16px 20px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.8;
+    background: #fafafa;
+    border-top: 1px solid #f0f0f0;
+  }
+  .desc p { margin-bottom: 6px; }
+  .desc code {
+    background: #e8e8e8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 13px;
+    color: #c62828;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html" class="back-link">← 返回目录</a>
+  <h1>堆叠柱状图</h1>
+  <span class="tag">ECharts 5</span>
+</div>
+<div class="container">
+  <div class="chart-card">
+    <div class="chart-header">
+      <h2>各渠道季度销售堆叠对比</h2>
+      <button class="toggle-btn" onclick="toggleCode()">查看配置</button>
+    </div>
+    <div class="chart-body" id="chart"></div>
+    <pre class="code-panel" id="codePanel"></pre>
+    <div class="desc">
+      <p>堆叠柱状图通过 <code>stack: 'total'</code> 把多根柱子叠成一根，一图同时表达「总量」与「分项占比」。顶部总量标签放在最顶层 series 上（<code>label.position: 'top'</code>），分项标签用 <code>position: 'inside'</code>。Tooltip 自定义 formatter 遍历 <code>params</code> 求和算百分比。配 <code>labelLayout: { hideOverlap: true }</code> 自动隐藏窄柱上的重叠标签。</p>
+    </div>
+  </div>
+</div>
+<script>
+// ============ optionToCode：把 option 序列化成可读源码 ============
+// JSON.stringify 无法直接输出「函数」和「LinearGradient」对象，
+// 这里用「占位符 + 后处理替换」把它们还原成 JS 源码，保证「查看配置」面板与真实运行一致。
+function optionToCode(opt) {
+  var json = JSON.stringify(opt, function (key, value) {
+    // 1) LinearGradient → 占位 __LG__...__END__
+    if (value && typeof value === 'object' && value.type === 'linear' && Array.isArray(value.colorStops)) {
+      var stops = value.colorStops.map(function (s) {
+        return s.offset + '::' + s.color;
+      }).join(';;');
+      return '__LG__' + value.x + '~~' + value.y + '~~' + value.x2 + '~~' + value.y2 + '~~' + stops + '__END__';
+    }
+    // 2) 函数（如 tooltip.formatter / label.formatter）→ 占位 __FN__...__END__
+    if (typeof value === 'function') {
+      return '__FN__' + value.toString() + '__END__';
+    }
+    return value;
+  }, 2);
+  // 还原 LinearGradient
+  json = json.replace(/"__LG__([\s\S]*?)__END__"/g, function (m, inner) {
+    var parts = inner.split('~~');
+    var x = parts[0], y = parts[1], x2 = parts[2], y2 = parts[3];
+    var stopsStr = parts[4] || '';
+    var stops = stopsStr.split(';;').filter(function (s) { return s; }).map(function (s) {
+      var p = s.split('::');
+      return '{ offset: ' + p[0] + ', color: "' + p[1] + '" }';
+    }).join(', ');
+    return 'new echarts.graphic.LinearGradient(' + x + ', ' + y + ', ' + x2 + ', ' + y2 + ', [' + stops + '])';
+  });
+  // 还原函数（去掉外层引号 + 反转义换行/引号）
+  json = json.replace(/"__FN__([\s\S]*?)__END__"/g, function (m, inner) {
+    return JSON.parse('"' + inner + '"');
+  });
+  return json;
+}
+// 16 进制色值 → "r,g,b" 字符串，用于生成带透明度的 rgba 颜色
+function hexToRgb(hex) {
+  var r = parseInt(hex.slice(1, 3), 16);
+  var g = parseInt(hex.slice(3, 5), 16);
+  var b = parseInt(hex.slice(5, 7), 16);
+  return r + ',' + g + ',' + b;
+}
+
+// ============ 数据：4 个季度 × 4 个销售渠道（单位：万元）============
+var quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
+var channelData = {
+  '线上': [320, 380, 420, 480],
+  '门店': [280, 260, 300, 290],
+  '分销': [180, 220, 240, 260],
+  '团购': [120, 160, 180, 200]
+};
+// 配色：线上-青 / 门店-紫 / 分销-绿 / 团购-橙
+var colors = ['#00d4ff', '#b46cff', '#00ff9d', '#ff9500'];
+
+// 堆叠顺序：series 数组中第 1 个在最底部，最后 1 个在最顶部
+// 这里让「团购」在最顶部，方便它承载「总量标签」
+var seriesNames = ['线上', '门店', '分销', '团购'];
+
+// 预计算每个季度的四渠道销售总量，用于顶部总量标签
+// 实战中总量通常由后端聚合返回；前端 reduce 也能算，避免重复求和
+var totals = quarters.map(function (_, qIdx) {
+  return seriesNames.reduce(function (sum, name) {
+    return sum + channelData[name][qIdx];
+  }, 0);
+});
+
+// 构建 series
+var series = seriesNames.map(function (name, idx) {
+  var isTop = idx === seriesNames.length - 1; // 团购位于堆叠顶部
+  return {
+    name: name,
+    type: 'bar',
+    // 【关键】stack 字段：值相同的 series 会被自动堆叠到同一根柱子上。
+    // 不写 stack 就是分组柱状图；写了相同 stack 值才会叠加。
+    stack: 'total',
+    barWidth: '46%',
+    itemStyle: { color: colors[idx] },
+    // 悬停时高亮整条系列，便于对比同一渠道跨季度表现
+    emphasis: { focus: 'series' },
+    label: {
+      show: true,
+      // 顶部 series 用 position:'top' 显示总量；其余 series 用 'inside' 显示分项值。
+      // 一根柱子顶部只放一个总量标签，避免每个分项都标 top 造成重复。
+      position: isTop ? 'top' : 'inside',
+      color: isTop ? '#333' : '#fff',
+      fontWeight: 'bold',
+      formatter: function (p) {
+        if (isTop) {
+          // 顶部显示该季度的四渠道总量
+          return totals[p.dataIndex];
+        }
+        // 分项值过小（<100）时不显示，防止窄柱文字溢出
+        return p.value >= 100 ? p.value : '';
+      }
+    }
+  };
+});
+// 把每个渠道的数据塞进对应 series
+series.forEach(function (s, idx) {
+  s.data = channelData[seriesNames[idx]];
+});
+
+var option = {
+  // 图例放在顶部：堆叠图默认图例在底部，但放顶部更贴近柱子，视线动线更短
+  legend: { top: 8, data: seriesNames },
+  // tooltip 自定义 formatter：堆叠图的精髓是「占比」，所以这里手动算百分比
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: { type: 'shadow' },
+    formatter: function (params) {
+      // params 是当前类目（某季度）下所有 series 的数组
+      // 先求总量，再逐项算占比——ECharts 不会自动给堆叠图算百分比，需手动实现
+      var total = 0;
+      params.forEach(function (p) { total += p.value; });
+      var lines = params.map(function (p) {
+        var pct = (p.value / total * 100).toFixed(1);
+        return p.marker + p.seriesName + '：' + p.value + ' 万（' + pct + '%）';
+      });
+      return params[0].axisValue + ' · 总量 ' + total + ' 万<br/>' + lines.join('<br/>');
+    }
+  },
+  grid: {
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    top: 56, // 给顶部图例留出空间
+    containLabel: true
+  },
+  xAxis: {
+    type: 'category',
+    data: quarters,
+    axisLine: { lineStyle: { color: '#999' } },
+    axisLabel: { color: '#666' }
+  },
+  yAxis: {
+    type: 'value',
+    name: '销售额（万元）',
+    nameTextStyle: { color: '#999' },
+    axisLine: { show: false },
+    splitLine: { lineStyle: { color: '#f0f0f0' } },
+    axisLabel: { color: '#666' }
+  },
+  // 顶层 labelLayout：自动隐藏相互重叠的标签。
+  // 为什么需要它？当某个季度某分项特别窄时，inside 标签会挤在一起甚至溢出柱体，
+  // hideOverlap=true 让 ECharts 根据可用空间智能隐藏，比手动设阈值更稳健。
+  labelLayout: { hideOverlap: true },
+  series: series
+};
+
+var chart = echarts.init(document.getElementById('chart'));
+chart.setOption(option);
+window.addEventListener('resize', function() { chart.resize(); });
+function toggleCode() {
+  document.getElementById('codePanel').classList.toggle('show');
+}
+document.getElementById('codePanel').textContent = optionToCode(option);
+</script>
+</body>
+</html>

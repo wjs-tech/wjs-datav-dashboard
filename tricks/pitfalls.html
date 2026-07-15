@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>踩坑汇总 | ECharts 配置菜谱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f5f7fa; color: #333; }
+  .topbar { background: #fff; border-bottom: 1px solid #e8e8e8; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .back-link { color: #00d4ff; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag { margin-left: auto; background: #f0f0f0; padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #888; }
+  .container { max-width: 800px; margin: 24px auto; padding: 0 24px; }
+  .note-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow: hidden; padding: 24px; }
+  .note-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #222; }
+  .note-card h2 { font-size: 17px; font-weight: 600; margin: 24px 0 12px; color: #333; padding-left: 8px; border-left: 3px solid #ff5e9c; }
+  .note-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; color: #444; }
+  .note-card p { font-size: 14px; line-height: 1.8; color: #555; margin-bottom: 10px; }
+  .note-card ul, .note-card ol { font-size: 14px; line-height: 1.8; color: #555; margin-left: 24px; margin-bottom: 10px; }
+  .note-card li { margin-bottom: 6px; }
+  .note-card code { background: #f0f4f8; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; color: #c62828; }
+  .note-card pre { background: #1e1e2e; color: #cdd6f4; padding: 16px; border-radius: 6px; font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; line-height: 1.6; overflow-x: auto; margin: 12px 0; }
+  .pit { border-left: 3px solid #ff5e9c; padding: 12px 16px; background: #fff5f8; margin: 12px 0; }
+  .pit-title { font-weight: 600; color: #c62828; margin-bottom: 6px; font-size: 14px; }
+  .solution { border-left: 3px solid #00ff9d; padding: 12px 16px; background: #f0fff5; margin: 12px 0; }
+  .solution-title { font-weight: 600; color: #00a854; margin-bottom: 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html" class="back-link">← 返回目录</a>
+  <h1>踩坑汇总</h1>
+  <span class="tag">技巧笔记</span>
+</div>
+<div class="container">
+  <div class="note-card">
+    <h1>ECharts 踩坑汇总</h1>
+    <p>实战中遇到的真实问题与解决方案，按出现频率排序。</p>
+
+    <h2>一、渲染问题</h2>
+
+    <div class="pit">
+      <div class="pit-title">坑1：图表不显示，容器高度为 0</div>
+      <p>ECharts 需要容器有明确高度。父元素 <code>display: flex</code> + 子元素 <code>height: 100%</code> 时，子元素高度坍缩为 0。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>1. 给容器固定高度 <code>height: 300px</code></p>
+      <p>2. 或父容器 <code>position: relative</code> + 子容器 <code>position: absolute; inset: 0</code></p>
+      <p>3. flex 布局下用 <code>flex: 1; min-height: 0</code>（关键：<code>min-height: 0</code> 防止 flex 子项溢出）</p>
+    </div>
+
+    <div class="pit">
+      <div class="pit-title">坑2：tab 切换后图表宽度异常（变成 100px）</div>
+      <p>tab 隐藏时容器 <code>display: none</code>，宽度为 0。切换显示后 ECharts 仍用旧尺寸渲染。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>tab 显示后手动调用 <code>chart.resize()</code>：</p>
+      <pre>// Element UI tab
+&lt;el-tabs @tab-click="onTabChange"&gt;
+&lt;/el-tabs&gt;
+
+onTabClick(tab) {
+  this.$nextTick(() =&gt; {
+    // 等待 DOM 渲染完成再 resize
+    if (this.chart) this.chart.resize();
+  });
+}</pre>
+    </div>
+
+    <div class="pit">
+      <div class="pit-title">坑3：High DPI 屏幕图表模糊</div>
+      <p>Retina 屏幕上 canvas 渲染模糊，像蒙了一层雾。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>初始化时指定 <code>devicePixelRatio</code>：</p>
+      <pre>var chart = echarts.init(dom, null, {
+  devicePixelRatio: window.devicePixelRatio || 1
+});</pre>
+    </div>
+
+    <h2>二、数据问题</h2>
+
+    <div class="pit">
+      <div class="pit-title">坑4：时间戳数据 X 轴乱序</div>
+      <p>后端返回的数据时间戳不是升序，折线图出现回折。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>前端排序，或用 <code>xAxis.type: 'time'</code> 让 ECharts 自动按时间排序：</p>
+      <pre>// 方案1：前端排序
+data.sort((a, b) =&gt; a[0] - b[0]);
+
+// 方案2：用 time 类型轴
+xAxis: { type: 'time' },
+series: [{
+  type: 'line',
+  // 数据格式：[时间戳, 值]
+  data: [[1690000000000, 100], [1690086400000, 200]]
+}]</pre>
+    </div>
+
+    <div class="pit">
+      <div class="pit-title">坑5：大数据量加载卡顿</div>
+      <p>折线图 5 万点，首次渲染 2 秒，拖动时卡顿。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>见性能优化笔记，核心：降采样 + dataZoom + 关闭动画。</p>
+    </div>
+
+    <h2>三、配置问题</h2>
+
+    <div class="pit">
+      <div class="pit-title">坑6：LinearGradient 无法 JSON.stringify</div>
+      <p>把 option 存到 localStorage 或提交到后端时，<code>LinearGradient</code> 对象丢失。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>自定义序列化函数（本 cookbook 的 <code>optionToCode</code> 就是这个思路）：</p>
+      <pre>function serializeOption(opt) {
+  return JSON.stringify(opt, (key, value) =&gt; {
+    if (value &amp;&amp; value.type === 'linear') {
+      return {
+        __linear__: true,
+        x: value.x, y: value.y, x2: value.x2, y2: value.y2,
+        colorStops: value.colorStops
+      };
+    }
+    return value;
+  });
+}
+
+function deserializeOption(str) {
+  return JSON.parse(str, (key, value) =&gt; {
+    if (value &amp;&amp; value.__linear__) {
+      return new echarts.graphic.LinearGradient(
+        value.x, value.y, value.x2, value.y2, value.colorStops
+      );
+    }
+    return value;
+  });
+}</pre>
+    </div>
+
+    <div class="pit">
+      <div class="pit-title">坑7：setOption 不更新图表</div>
+      <p>调用了 <code>setOption</code>，但图表没变化。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>原因：新 option 与旧 option 结构不匹配时，默认 merge 模式不替换旧字段。用 <code>notMerge: true</code> 强制全量替换：</p>
+      <pre>// 全量替换（清除旧配置）
+chart.setOption(newOption, { notMerge: true });
+
+// 或只更新 series
+chart.setOption({ series: newSeries }, { notMerge: false });</pre>
+    </div>
+
+    <div class="pit">
+      <div class="pit-title">坑8：tooltip formatter 中 params.value 是数组</div>
+      <p>散点图/雷达图的数据是数组，<code>params.value</code> 不是数字。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <pre>// 散点图 value 是 [x, y]
+formatter: function (params) {
+  return params.name + '&lt;br/&gt;'
+    + 'X: ' + params.value[0] + '&lt;br/&gt;'
+    + 'Y: ' + params.value[1];
+}
+
+// 雷达图 value 是 [v1, v2, v3...]
+formatter: function (params) {
+  return params.name + ': ' + params.value.join(', ');
+}</pre>
+    </div>
+
+    <h2>四、内存问题</h2>
+
+    <div class="pit">
+      <div class="pit-title">坑9：SPA 路由切换后内存暴涨</div>
+      <p>每次进图表页都 init，离开不 dispose，多次切换后浏览器崩溃。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <pre>// Vue 组件
+beforeDestroy() {
+  if (this.chart) {
+    this.chart.dispose();  // 必须！
+    this.chart = null;
+  }
+}
+
+// React 组件
+useEffect(() =&gt; {
+  const chart = echarts.init(domRef.current);
+  chart.setOption(option);
+  return () =&gt; chart.dispose();  // cleanup
+}, []);</pre>
+    </div>
+
+    <div class="pit">
+      <div class="pit-title">坑10：v-for 循环图表只渲染第一个</div>
+      <p>用 <code>id</code> 初始化图表，v-for 下所有元素 id 相同，只渲染第一个。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>用 <code>ref</code> 而非 <code>id</code>，或用动态 id：</p>
+      <pre>&lt;!-- 错误：所有元素 id 相同 --&gt;
+&lt;div v-for="item in list" :id="'chart'"&gt;&lt;/div&gt;
+
+&lt;!-- 正确1：动态 id --&gt;
+&lt;div v-for="(item, i) in list" :id="'chart-' + i" :ref="'chart-' + i"&gt;&lt;/div&gt;
+
+&lt;!-- 正确2：用 ref（推荐） --&gt;
+&lt;div v-for="item in list" ref="chartRefs"&gt;&lt;/div&gt;
+
+// 初始化
+this.$refs.chartRefs.forEach(dom =&gt; {
+  echarts.init(dom).setOption(option);
+});</pre>
+    </div>
+
+    <h2>五、移动端问题</h2>
+
+    <div class="pit">
+      <div class="pit-title">坑11：移动端 tooltip 闪烁</div>
+      <p>手指滑动时 tooltip 频繁显示/隐藏，体验差。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <pre>tooltip: {
+  showDelay: 100,   // 延迟显示
+  hideDelay: 200,   // 延迟隐藏
+  transitionDuration: 0.3
+}</pre>
+    </div>
+
+    <div class="pit">
+      <div class="pit-title">坑12：移动端双指缩放页面而非图表</div>
+      <p>用户想缩放图表，却触发了浏览器的页面缩放。</p>
+    </div>
+    <div class="solution">
+      <div class="solution-title">解决方案</div>
+      <p>viewport 禁用缩放 + dataZoom inside 模式：</p>
+      <pre>&lt;meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"&gt;
+
+dataZoom: [{
+  type: 'inside',
+  zoomOnMouseWheel: false,  // 移动端用触摸
+  moveOnMouseMove: true
+}]</pre>
+    </div>
+
+    <h2>踩坑总结</h2>
+    <ul>
+      <li>80% 的问题出在"容器尺寸"和"生命周期"上</li>
+      <li>遇到问题先看控制台报错，再看 ECharts 官方 issue</li>
+      <li>复杂问题用 <code>chart.getOption()</code> 打印当前配置，对比预期配置</li>
+      <li>养成习惯：init 后必有 resize 监听，组件销毁前必 dispose</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

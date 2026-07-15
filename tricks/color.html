@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>配色指南 | ECharts 配置菜谱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #f5f7fa; color: #333; }
+  .topbar { background: #fff; border-bottom: 1px solid #e8e8e8; padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .back-link { color: #00d4ff; text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag { margin-left: auto; background: #f0f0f0; padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #888; }
+  .container { max-width: 800px; margin: 24px auto; padding: 0 24px; }
+  .note-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow: hidden; padding: 24px; }
+  .note-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #222; }
+  .note-card h2 { font-size: 17px; font-weight: 600; margin: 24px 0 12px; color: #333; padding-left: 8px; border-left: 3px solid #00d4ff; }
+  .note-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; color: #444; }
+  .note-card p { font-size: 14px; line-height: 1.8; color: #555; margin-bottom: 10px; }
+  .note-card ul, .note-card ol { font-size: 14px; line-height: 1.8; color: #555; margin-left: 24px; margin-bottom: 10px; }
+  .note-card li { margin-bottom: 6px; }
+  .note-card code { background: #f0f4f8; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; color: #c62828; }
+  .note-card pre { background: #1e1e2e; color: #cdd6f4; padding: 16px; border-radius: 6px; font-family: 'Consolas', 'Monaco', monospace; font-size: 13px; line-height: 1.6; overflow-x: auto; margin: 12px 0; }
+  .note-card table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  .note-card th, .note-card td { border: 1px solid #e8e8e8; padding: 8px 12px; text-align: left; }
+  .note-card th { background: #f8f9fa; font-weight: 600; color: #333; }
+  .palette { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+  .palette-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .palette-swatch { width: 48px; height: 48px; border-radius: 6px; border: 1px solid #e8e8e8; }
+  .palette-label { font-size: 11px; color: #666; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html" class="back-link">← 返回目录</a>
+  <h1>配色指南</h1>
+  <span class="tag">技巧笔记</span>
+</div>
+<div class="container">
+  <div class="note-card">
+    <h1>配色指南笔记</h1>
+
+    <h2>核心原则</h2>
+    <p>数据可视化的配色不是"好看"，而是"准确传达信息"。三个原则：</p>
+    <ol>
+      <li><strong>语义一致</strong>：红色永远代表负向/危险，绿色永远代表正向/成功</li>
+      <li><strong>对比适度</strong>：背景与数据色对比足够，但数据色之间不互相打架</li>
+      <li><strong>色盲友好</strong>：避免红绿同时作为唯一区分维度（约 8% 男性色盲）</li>
+    </ol>
+
+    <h2>两套主题配色</h2>
+
+    <h3>1. 深蓝科技风（大屏专用）</h3>
+    <p>暗色背景 + 霓虹色系，高对比度发光效果。</p>
+    <div class="palette">
+      <div class="palette-item"><div class="palette-swatch" style="background:#00d4ff"></div><span class="palette-label">#00d4ff<br>霓虹青</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#b46cff"></div><span class="palette-label">#b46cff<br>科技紫</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#00ff9d"></div><span class="palette-label">#00ff9d<br>荧光绿</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#ff9500"></div><span class="palette-label">#ff9500<br>警示橙</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#ff5e9c"></div><span class="palette-label">#ff5e9c<br>数据粉</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#ffd93d"></div><span class="palette-label">#ffd93d<br>高亮黄</span></div>
+    </div>
+
+    <h3>2. 明亮商务风（后台/报表）</h3>
+    <p>白底 + Ant Design 色板，克制清晰，适合长时间阅读。</p>
+    <div class="palette">
+      <div class="palette-item"><div class="palette-swatch" style="background:#1890ff"></div><span class="palette-label">#1890ff<br>主蓝</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#52c41a"></div><span class="palette-label">#52c41a<br>成功绿</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#faad14"></div><span class="palette-label">#faad14<br>警告黄</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#f5222d"></div><span class="palette-label">#f5222d<br>危险红</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#722ed1"></div><span class="palette-label">#722ed1<br>紫色</span></div>
+      <div class="palette-item"><div class="palette-swatch" style="background:#13c2c2"></div><span class="palette-label">#13c2c2<br>青色</span></div>
+    </div>
+
+    <h2>渐变填充技巧</h2>
+
+    <h3>垂直渐变（柱状图）</h3>
+    <pre>// 从亮色（顶部）到透明（底部）
+itemStyle: {
+  color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+    { offset: 0, color: '#00d4ff' },          // 顶部亮色
+    { offset: 1, color: 'rgba(0, 212, 255, 0.05)' }  // 底部透明
+  ]),
+  borderRadius: [4, 4, 0, 0]
+}</pre>
+
+    <h3>水平渐变（横向条形图）</h3>
+    <pre>// 从亮色（左侧）到透明（右侧）
+itemStyle: {
+  color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+    { offset: 0, color: '#ff9500' },
+    { offset: 1, color: 'rgba(255, 149, 0, 0.05)' }
+  ])
+}</pre>
+
+    <h3>面积渐变（折线图）</h3>
+    <pre>areaStyle: {
+  color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+    { offset: 0, color: 'rgba(0, 212, 255, 0.35)' },  // 顶部 35% 透明
+    { offset: 1, color: 'rgba(0, 212, 255, 0.02)' }   // 底部接近透明
+  ])
+}</pre>
+    <p>关键：透明度不要从 1 开始，<code>0.35-0.4</code> 是大屏最佳值，太满会遮挡网格线。</p>
+
+    <h2>多系列配色顺序</h2>
+
+    <h3>推荐顺序（避免相邻色相近）</h3>
+    <pre>// 深蓝主题：青→紫→绿→橙→粉→黄
+color: ['#00d4ff', '#b46cff', '#00ff9d', '#ff9500', '#ff5e9c', '#ffd93d']
+
+// 商务主题：蓝→紫→青→绿→黄→红
+color: ['#1890ff', '#722ed1', '#13c2c2', '#52c41a', '#faad14', '#f5222d']</pre>
+    <p>原则：相邻系列用色相差异大的（如青→紫→绿，而不是青→蓝→紫）。</p>
+
+    <h2>语义化配色</h2>
+
+    <h3>用颜色表达数据语义</h3>
+    <pre>// visualMap 按数值着色
+visualMap: {
+  type: 'continuous',
+  min: 0, max: 100,
+  inRange: {
+    // 从冷色（低）到暖色（高）
+    color: ['#1890ff', '#52c41a', '#faad14', '#f5222d']
+  }
+}
+
+// 分段着色（仪表盘）
+axisLine: {
+  lineStyle: {
+    color: [
+      [0.6, '#52c41a'],   // 0-60% 绿色（正常）
+      [0.8, '#faad14'],   // 60-80% 黄色（警告）
+      [1, '#f5222d']      // 80-100% 红色（危险）
+    ]
+  }
+}</pre>
+
+    <h2>色盲友好配色</h2>
+    <p>避免红绿作为唯一区分维度。推荐 ColorBrewer 的色盲友好色板：</p>
+    <pre>// 8 色色盲友好方案（基于 ColorBrewer Set2）
+color: [
+  '#66c2a5',  # 青绿
+  '#fc8d62',  # 橙
+  '#8da0cb',  # 蓝紫
+  '#e78ac3',  # 粉
+  '#a6d854',  # 黄绿
+  '#ffd92f',  # 黄
+  '#e5c494',  # 棕
+  '#b3b3b3'   # 灰
+]</pre>
+
+    <h2>背景色与文字色搭配</h2>
+    <table>
+      <tr><th>背景</th><th>文字色</th><th>轴线色</th><th>网格线</th><th>适用场景</th></tr>
+      <tr><td>#0a1a3e 深蓝</td><td>#cfe6ff</td><td>rgba(0,212,255,0.3)</td><td>rgba(0,212,255,0.08)</td><td>大屏</td></tr>
+      <tr><td>#ffffff 白</td><td>#595959</td><td>#d9d9d9</td><td>#f0f0f0</td><td>后台/报表</td></tr>
+      <tr><td>#f5f7fa 浅灰</td><td>#333</td><td>#e8e8e8</td><td>#f0f0f0</td><td>卡片容器</td></tr>
+      <tr><td>#1e1e2e 暗灰</td><td>#cdd6f4</td><td>#45475a</td><td>#313244</td><td>代码面板</td></tr>
+    </table>
+
+    <h2>配色避坑</h2>
+    <ul>
+      <li><strong>坑1</strong>：白底用了 <code>#fff</code> 标签色 → 看不见。深底用浅色，浅底用深色</li>
+      <li><strong>坑2</strong>：饼图扇区用相近色（蓝→紫→蓝）→ 无法区分。相邻扇区用对比色</li>
+      <li><strong>坑3</strong>：渐变透明度从 1 开始 → 遮挡网格。顶部最大 0.4</li>
+      <li><strong>坑4</strong>：红色既表示"危险"又用作普通系列色 → 语义混乱。红色只给负向数据</li>
+      <li><strong>坑5</strong>：用纯色 <code>#FF0000</code> → 刺眼。用 <code>#f5222d</code> 等"柔和红"</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

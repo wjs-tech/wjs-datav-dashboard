@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>响应式适配 | ECharts 配置菜谱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .back-link {
+    color: #00d4ff;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .tag {
+    margin-left: auto;
+    background: #f0f0f0;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #888;
+  }
+  .container { max-width: 800px; margin: 24px auto; padding: 0 24px; }
+  .note-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+    padding: 24px;
+  }
+  .note-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: #222; }
+  .note-card h2 { font-size: 17px; font-weight: 600; margin: 24px 0 12px; color: #333; padding-left: 8px; border-left: 3px solid #00d4ff; }
+  .note-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 8px; color: #444; }
+  .note-card p { font-size: 14px; line-height: 1.8; color: #555; margin-bottom: 10px; }
+  .note-card ul, .note-card ol { font-size: 14px; line-height: 1.8; color: #555; margin-left: 24px; margin-bottom: 10px; }
+  .note-card li { margin-bottom: 6px; }
+  .note-card code {
+    background: #f0f4f8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    color: #c62828;
+  }
+  .note-card pre {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 16px;
+    border-radius: 6px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  .note-card blockquote {
+    border-left: 3px solid #00d4ff;
+    padding: 8px 16px;
+    background: #f8fcff;
+    margin: 12px 0;
+    color: #666;
+    font-size: 14px;
+  }
+  .note-card table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+  .note-card th, .note-card td {
+    border: 1px solid #e8e8e8;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  .note-card th {
+    background: #f8f9fa;
+    font-weight: 600;
+    color: #333;
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html" class="back-link">← 返回目录</a>
+  <h1>响应式适配</h1>
+  <span class="tag">技巧笔记</span>
+</div>
+<div class="container">
+  <div class="note-card">
+    <h1>响应式适配笔记</h1>
+
+    <h2>核心问题</h2>
+    <p>大屏可视化最常见痛点：分辨率适配。设计稿 1920×1080，实际投屏可能 2K/4K/竖屏。</p>
+
+    <h2>方案对比</h2>
+
+    <h3>1. CSS scale 整体缩放（推荐用于大屏）</h3>
+    <pre>// 等比缩放整个 .dashboard 容器
+function scaleDashboard() {
+  var designW = 1920, designH = 1080;
+  var scale = Math.min(window.innerWidth / designW, window.innerHeight / designH);
+  var dash = document.querySelector('.dashboard');
+  dash.style.transform = 'scale(' + scale + ')';
+  dash.style.transformOrigin = 'top left';
+  dash.style.width = designW + 'px';
+  dash.style.height = designH + 'px';
+}
+scaleDashboard();
+window.addEventListener('resize', scaleDashboard);</pre>
+    <p>优点：一次搞定所有元素（图表+文字+布局）</p>
+    <p>缺点：缩放后字体可能模糊；非等比拉伸会留黑边</p>
+
+    <h3>2. ECharts resize + flex 布局（推荐用于响应式网站）</h3>
+    <pre>var chart = echarts.init(dom);
+chart.setOption(option);
+window.addEventListener('resize', function () {
+  chart.resize(); // 自动适应容器尺寸
+});</pre>
+    <p>容器用百分比/flex 控制尺寸，图表跟随容器 resize。</p>
+
+    <h3>3. rem 适配（移动端 H5）</h3>
+    <pre>// 配合 flexible.js，所有尺寸用 rem
+document.documentElement.style.fontSize = window.innerWidth / 10 + 'px';</pre>
+
+    <h2>踩坑记录</h2>
+
+    <h3>坑1：容器隐藏时 init 导致尺寸为 0</h3>
+    <pre>// 错误：tab 切换前 init，宽度为 0
+var chart = echarts.init(document.getElementById('hidden'));
+chart.setOption(option);
+
+// 正确：tab 显示后再 init 或 resize
+function onTabShow() {
+  if (!chart) {
+    chart = echarts.init(document.getElementById('chart'));
+    chart.setOption(option);
+  } else {
+    chart.resize();
+  }
+}</pre>
+
+    <h3>坑2：sidebar 折叠动画期间 resize 抖动</h3>
+    <p>折叠动画进行中触发 resize 会出现图表跳动。解决办法：动画结束后再 resize。</p>
+    <pre>sidebar.addEventListener('transitionend', function () {
+  chart.resize();
+});</pre>
+
+    <h3>坑3：使用 vw/vh 作为容器尺寸导致 ECharts 内部位图模糊</h3>
+    <p>ECharts 使用 canvas 渲染，受 devicePixelRatio 影响。容器用 vw/vh 时，需要手动指定 devicePixelRatio：</p>
+    <pre>var chart = echarts.init(dom, null, {
+  devicePixelRatio: window.devicePixelRatio || 1
+});</pre>
+
+    <h2>最佳实践</h2>
+    <ul>
+      <li>大屏：方案1（scale）+ 设计稿固定 1920×1080</li>
+      <li>后台管理系统：方案2（flex + resize）</li>
+      <li>移动端：方案3（rem）+ echarts resize</li>
+      <li>多 tab 切换：监听 tab show 事件，懒加载图表</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
